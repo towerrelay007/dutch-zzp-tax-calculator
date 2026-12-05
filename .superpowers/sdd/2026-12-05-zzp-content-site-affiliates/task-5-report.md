@@ -177,3 +177,49 @@ Built 10 pages into dist/
 ```
 
 `git diff --check` also passed with no whitespace errors. The build warnings are expected pre-existing content-stage warnings for later tasks.
+
+## Fix round 4 — 2026-12-05
+
+### Changes by finding
+
+- **I5 — native Dutch MKB guide:** Rewrote content/nl/mkb-winstvrijstelling.html from a Dutch outline instead of the English guide's sentence order. The new order is: what the percentage applies to; a full Dutch worked example; the below-1,225-hour case; the income-tax-entrepreneur condition; and loss/BV edge cases. The lead example is now Noor, an interieurontwerper, rather than the English developer.
+- Kept every existing 2026/2027 cfg and calc placeholder and the full prefilled calculator hash. The worked example now visibly follows omzet → costs → profit → zelfstandigenaftrek → MKB exemption → taxable profit → income tax/Zvw → net income. It also retains the top-bracket tariefsaanpassing, provisional-2027, loss-year, and BV limitations.
+- **Zelfstandigenaftrek causation:** Replaced the ambiguous Dutch sentence with an explicit causal chain: zelfstandigenaftrek lowers the profit used for the MKB exemption, so that exemption is smaller too; in the top bracket tariefsaanpassing limits the value of both deductions.
+
+### New body word count
+
+- content/nl/mkb-winstvrijstelling.html: 744 words
+
+### Official URL fetches
+
+Fetched with curl -L -sS -o /dev/null -w '%{http_code} %{url_effective}':
+
+- 200 — https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/zakelijk/winst/inkomstenbelasting/inkomstenbelasting_voor_ondernemers/mkb_winstvrijstelling
+- 200 — https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/zakelijk/winst/inkomstenbelasting/wanneer_bent_u_ondernemer_voor_de_inkomstenbelasting/wanneer_bent_u_ondernemer_voor_de_inkomstenbelasting
+- 200 — https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/zakelijk/winst/inkomstenbelasting/inkomstenbelasting_voor_ondernemers/voorwaarden_urencriterium
+
+### Covering tests and output
+
+node --test tests/content.test.js
+
+~~~
+ℹ tests 2
+ℹ pass 2
+ℹ fail 0
+~~~
+
+npm test
+
+~~~
+ℹ tests 89
+ℹ pass 89
+ℹ fail 0
+~~~
+
+node build.js
+
+~~~
+Built 10 pages into dist/
+~~~
+
+The build also printed the expected pre-existing warnings for an empty contact email and the later-task about, disclosure, and privacy pages.
