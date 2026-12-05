@@ -154,7 +154,8 @@ function fakeElement(attrs) {
     getAttribute: name => attrs[name] ?? null,
     querySelector: () => null,
     addEventListener(type, fn) { listeners[type] = fn; },
-    click() { return listeners.click?.({ currentTarget: this }); }
+    click() { return listeners.click?.({ currentTarget: this }); },
+    fire(type) { return listeners[type]?.({ currentTarget: this }); }
   };
 }
 
@@ -288,6 +289,29 @@ test('language links are <a> elements that keep the current hash', async () => {
   assert.match(en.href, /lang=en/);
   app.el('taxYear2027').click();
   assert.match(nl.href, /year=2027/, 'link follows later changes');
+});
+
+test('language switch keeps the automatic urencriterium (uc only travels after a manual change)', async () => {
+  const en = await bootApp('', { pageLang: 'en' });
+  assert.equal(en.el('urencriterium').checked, true, 'default hours meet the urencriterium');
+  const nlHref = en.el('langNL').href;
+  assert.doesNotMatch(nlHref, /[#&]uc=/, `untouched checkbox must not be copied: ${nlHref}`);
+
+  // Boot the NL page from the link hash, then drop the hours below 1225.
+  const nl = await bootApp('#' + nlHref.split('#')[1], { pageLang: 'nl' });
+  nl.el('billableHours').value = '800';
+  nl.el('billableHours').fire('input');
+  assert.equal(nl.el('urencriterium').checked, false, 'auto urencriterium still follows the hours');
+  assert.match(nl.location.hash, /uc=0/);
+
+  // After a manual change the choice travels with the link.
+  en.el('urencriterium').checked = false;
+  en.el('urencriterium').fire('change');
+  assert.match(en.el('langNL').href, /uc=0/);
+  const nl2 = await bootApp('#' + en.el('langNL').href.split('#')[1], { pageLang: 'nl' });
+  nl2.el('billableHours').value = '1500';
+  nl2.el('billableHours').fire('input');
+  assert.equal(nl2.el('urencriterium').checked, false, 'manual choice is kept on the other page');
 });
 
 test('reset uses the default year at reset time, not at load time', async (t) => {

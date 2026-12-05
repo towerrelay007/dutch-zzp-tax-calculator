@@ -268,16 +268,21 @@ test('build fails on a root-relative link without base', async () => {
 
 test('build fails on bad meta, duplicate pairId and missing pair partner', async () => {
   const pair = guidePair('<p>x</p>');
+  // Each case breaks one rule only, so each error must come from its own check.
+  const b = pair['en/a.html'].replace('guide-a', 'guide-b').replace(/Guide A/g, 'Guide B');
   const cases = {
-    'bad meta JSON': { ...pair, 'en/a.html': '<!--meta { not json } -->\n<p>x</p>' },
-    'no meta': { ...pair, 'en/a.html': '<p>x</p>' },
-    'duplicate pairId': { ...pair, 'en/b.html': pair['en/a.html'].replace('guide-a', 'guide-b') },
-    'missing partner': { 'en/a.html': pair['en/a.html'] },
-    'unknown related': { ...pair, 'en/a.html': pair['en/a.html'].replace('"lastChecked"', '"related":["nope"],"lastChecked"') }
+    'bad meta JSON': [{ ...pair, 'en/a.html': '<!--meta { not json } -->\n<p>x</p>' }, /en\/a\.html: bad meta JSON/],
+    'no meta': [{ ...pair, 'en/a.html': '<p>x</p>' }, /en\/a\.html: must start with <!--meta/],
+    'duplicate pairId': [{ ...pair, 'en/b.html': b }, /duplicate pairId "a" for en/],
+    'missing partner': [{ 'en/a.html': pair['en/a.html'] }, /pairId "a" has no nl page/],
+    'unknown related': [{ ...pair, 'en/a.html': pair['en/a.html'].replace('"lastChecked"', '"related":["nope"],"lastChecked"') },
+      /related pairId "nope" does not exist/]
   };
-  for (const [name, files] of Object.entries(cases)) {
-    await assert.rejects(build({ root: ROOT, contentDir: contentDir(files), outDir: tmp('dist'), now: NOW }), Error, name);
+  for (const [name, [files, message]] of Object.entries(cases)) {
+    await assert.rejects(build({ root: ROOT, contentDir: contentDir(files), outDir: tmp('dist'), now: NOW }), message, name);
   }
+  // b has its own title, so only the duplicate-pairId check can reject that case.
+  assert.doesNotMatch(b, /Guide A/);
 });
 
 test('CNAME only for custom domains', async () => {

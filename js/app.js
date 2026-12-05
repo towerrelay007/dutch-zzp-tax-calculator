@@ -138,6 +138,8 @@ function updateLangLinks(params) {
     if (!link || !langLinkBase[lang]) return;
     const linkParams = new URLSearchParams(params);
     linkParams.set('lang', lang);
+    // An untouched checkbox stays automatic on the other page: only a manual choice travels.
+    if (!state.userOverrodeUrencriterium) linkParams.delete('uc');
     link.href = langLinkBase[lang] + '#' + linkParams.toString();
   });
 }
