@@ -1,5 +1,6 @@
 import { calculateZZPTax, defaultTaxYear, SUPPORTED_YEARS, TAX_CONFIG } from './tax-engine.js';
 import { t } from './i18n.js';
+import { CALCULATOR_DEFAULTS as DEFAULTS, defaultUrencriterium } from './defaults.js';
 
 // Application State
 const state = {
@@ -8,19 +9,6 @@ const state = {
   calculationMode: 'hourly',
   activePeriod: 'month',
   userOverrodeUrencriterium: false
-};
-
-const DEFAULTS = {
-  taxYear: defaultTaxYear(),
-  calculationMode: 'hourly',
-  hourlyRate: 135,
-  billableHours: 1500,
-  annualRevenue: 202500,
-  expenses: 10000,
-  aov: 5000,
-  pension: 15000,
-  urencriterium: true,
-  startersaftrek: false
 };
 
 // Currency Formatter (Dutch formatting)
@@ -129,13 +117,47 @@ const elements = {
   outNetTakeHome: document.getElementById('outNetTakeHome')
 };
 
+// The language of the page (<html lang>, set by build.js on /en/ and /nl/). It beats hash and localStorage.
+function pageLanguage() {
+  const lang = document.documentElement && document.documentElement.lang;
+  return lang === 'nl' || lang === 'en' ? lang : null;
+}
+
+// Language links (<a id="langEN">, <a id="langNL">) point to the other language page.
+// Their href keeps the current hash, with lang= set to the target language.
+const langLinkBase = {};
+function captureLangLinks() {
+  [['en', elements.langEN], ['nl', elements.langNL]].forEach(([lang, link]) => {
+    const href = link && link.getAttribute ? link.getAttribute('href') : null;
+    if (href) langLinkBase[lang] = href.split('#')[0];
+  });
+}
+
+function updateLangLinks(params) {
+  [['en', elements.langEN], ['nl', elements.langNL]].forEach(([lang, link]) => {
+    if (!link || !langLinkBase[lang]) return;
+    const linkParams = new URLSearchParams(params);
+    linkParams.set('lang', lang);
+    link.href = langLinkBase[lang] + '#' + linkParams.toString();
+  });
+}
+
 // URL Hash Parsing and Updating
 function parseHash() {
-  const storedLang = localStorage.getItem('zzp_lang');
-  if (storedLang === 'nl' || storedLang === 'en') {
-    state.lang = storedLang;
-  }
+  try {
+    const storedLang = localStorage.getItem('zzp_lang');
+    if (storedLang === 'nl' || storedLang === 'en') {
+      state.lang = storedLang;
+    }
+  } catch {}
 
+  parseHashParams();
+
+  const pageLang = pageLanguage();
+  if (pageLang) state.lang = pageLang;
+}
+
+function parseHashParams() {
   if (!window.location.hash || window.location.hash.length <= 1) return;
   try {
     const params = new URLSearchParams(window.location.hash.substring(1));
@@ -190,6 +212,7 @@ function updateHash() {
   params.set('sa', elements.startersaftrek.checked ? '1' : '0');
   params.set('period', state.activePeriod);
 
+  updateLangLinks(params);
   const newHash = '#' + params.toString();
   if (window.location.hash !== newHash) {
     window.history.replaceState(null, '', newHash);
@@ -287,7 +310,7 @@ export function recalculateAndRender() {
 
     // Auto urencriterium assistance (auto-checks if >= 1225 unless manually modified)
     if (!state.userOverrodeUrencriterium && elements.urencriterium) {
-      elements.urencriterium.checked = hours >= 1225;
+      elements.urencriterium.checked = defaultUrencriterium(hours);
     }
 
     // Calculate inputs
@@ -312,7 +335,7 @@ export function recalculateAndRender() {
     if (elements.effectiveRateBadge) elements.effectiveRateBadge.innerText = t('taxRateBadge', state.lang, { rate: res.effectiveTaxRate.toFixed(1) });
     if (elements.netMarginBadge) elements.netMarginBadge.innerText = t('netMarginBadge', state.lang, { margin: res.netMargin.toFixed(1) });
 
-    // Render thetax.nl Period Summary
+    // Render Period Summary
     if (elements.tabButtons) {
       elements.tabButtons.forEach(btn => {
         if (btn.dataset.period === state.activePeriod) {
@@ -387,13 +410,7 @@ export function recalculateAndRender() {
 
 // Bind Event Listeners
 function initListeners() {
-  // Language Switcher Buttons
-  if (elements.langEN) {
-    elements.langEN.addEventListener('click', () => setLanguage('en'));
-  }
-  if (elements.langNL) {
-    elements.langNL.addEventListener('click', () => setLanguage('nl'));
-  }
+  // Language links are plain <a> elements to the other language page (see updateLangLinks).
 
   // Input fields
   const inputList = [
@@ -481,7 +498,7 @@ function initListeners() {
 
   // Reset Button
   elements.btnReset.addEventListener('click', () => {
-    state.taxYear = DEFAULTS.taxYear;
+    state.taxYear = defaultTaxYear(); // the date at reset time, not at page load
     state.calculationMode = DEFAULTS.calculationMode;
     state.activePeriod = 'month';
     state.userOverrodeUrencriterium = false;
@@ -513,6 +530,7 @@ function showToast(message) {
 
 // Initial boot
 window.addEventListener('DOMContentLoaded', () => {
+  captureLangLinks();
   parseHash();
   initListeners();
   setLanguage(state.lang);

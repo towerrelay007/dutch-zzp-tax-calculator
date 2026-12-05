@@ -1,0 +1,21 @@
+<!--meta {
+  "pairId": "sample",
+  "slug": "sample-guide",
+  "type": "guide",
+  "title": "Café \"Test\" & €900 guide for zzp'ërs",
+  "description": "A sample guide with \"quotes\", & ampersands, € signs and ë letters for the build tests.",
+  "h1": "Sample guide for the build",
+  "lastChecked": "2026-12-05",
+  "related": ["sample-page"],
+  "faq": [
+    { "q": "Is \"this\" a test & more?", "a": "Yes. It is safe even with </script> in the text." }
+  ]
+} -->
+<p>Net income: <span id="calc-net">{{calc year=2026 rate=85 hours=1400 field=netAnnual}}</span></p>
+<p>Net income 2027: <span id="calc-net-2027">{{calc year=2027 rate=85 hours=1400 field=netAnnual}}</span></p>
+<p>Zelfstandigenaftrek 2027: <span id="cfg-za">{{cfg year=2027 key=zelfstandigenaftrek}}</span></p>
+<p>Startersaftrek 2027: <span id="cfg-sa">{{cfg year=2027 key=startersaftrek}}</span></p>
+<p>First bracket 2026: <span id="cfg-r1">{{cfg year=2026 key=r1}}</span></p>
+<h2>Try it</h2>
+<p><a href="{{base}}/en/#rate=85&amp;hours=1400">Open the calculator with €85 per hour</a></p>
+<p>Official source: <a href="https://www.belastingdienst.nl/">Belastingdienst</a>.</p>

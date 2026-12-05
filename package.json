@@ -1,12 +1,20 @@
 {
   "name": "dutch-zzp-tax-calculator",
   "version": "1.0.0",
-  "description": "Fast, responsive Dutch ZZP Tax Calculator (2025-2027) inspired by thetax.nl",
+  "description": "Fast, responsive Dutch ZZP Tax Calculator (2025-2027) and bilingual guide site",
   "type": "module",
   "scripts": {
+    "build": "node build.js",
     "test": "node --test tests/*.test.js"
   },
-  "keywords": ["zzp", "tax", "freelance", "netherlands", "dutch-tax", "calculator"],
+  "keywords": [
+    "zzp",
+    "tax",
+    "freelance",
+    "netherlands",
+    "dutch-tax",
+    "calculator"
+  ],
   "author": "towerrelay007",
   "license": "MIT"
 }

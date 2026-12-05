@@ -1,0 +1,556 @@
+<!-- Calculator page body. build.js renders it inside templates/layout.html for /en/ and /nl/
+     and replaces the text of every data-i18n element with that language's translation. -->
+    <!-- Calculator header: title, year switch, share, reset -->
+    <header class="mb-4 pb-3 border-b border-slate-200/80 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+            <span class="text-2xl" role="img" aria-label="Netherlands">🇳🇱</span>
+            <div>
+                <h1 data-i18n="appTitle" class="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-950 leading-snug">
+                    Dutch ZZP Tax Calculator
+                </h1>
+                <span data-i18n="taxYearsBadge" class="inline-block text-xs font-medium text-slate-500">Tax years 2025, 2026 and 2027</span>
+            </div>
+        </div>
+
+        <!-- Tax Year, Language & Action Controls -->
+        <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+            <!-- Year Switcher -->
+            <div class="bg-slate-200/80 p-0.5 rounded-lg flex items-center text-xs font-semibold shadow-inner">
+                <button type="button" id="taxYear2027" class="year-btn text-slate-600 px-3 py-1 rounded-md transition-all hover:text-slate-900 cursor-pointer">2027</button>
+                <button type="button" id="taxYear2026" class="year-btn active px-3 py-1 rounded-md transition-all cursor-pointer">2026</button>
+                <button type="button" id="taxYear2025" class="year-btn text-slate-600 px-3 py-1 rounded-md transition-all hover:text-slate-900 cursor-pointer">2025</button>
+            </div>
+
+            <!-- Share Link -->
+            <button type="button" id="btnCopyLink" class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-slate-700 hover:bg-slate-50 hover:border-slate-400 transition-all shadow-xs active:scale-95 cursor-pointer">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>
+                <span data-i18n="shareBtn">Share</span>
+            </button>
+
+            <!-- Reset -->
+            <button type="button" id="btnReset" class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-slate-700 hover:bg-slate-50 hover:text-rose-600 transition-all shadow-xs cursor-pointer" title="Reset all fields to defaults">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                <span data-i18n="resetBtn">Reset</span>
+            </button>
+        </div>
+    </header>
+
+    <p id="provisionalNote" data-i18n="provisionalNote" role="status" class="hidden mb-3 text-xs font-medium text-amber-900 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+        Provisional 2027 figures: the 2027 tax plan is not final yet, so amounts can still change.
+    </p>
+
+    <!-- Main Layout Grid -->
+    <main class="grid grid-cols-1 md:grid-cols-12 gap-4 lg:gap-6 items-start main-grid">
+        
+        <!-- LEFT COLUMN: Business Inputs Card (Sticky, Clean Vertical Flow) -->
+        <div class="col-span-1 md:col-span-5 left-card bg-white p-4 sm:p-5 rounded-2xl shadow-xs border border-slate-200/90 space-y-3.5 md:sticky md:top-4">
+            
+            <!-- Inputs Header & Mode Toggle -->
+            <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                <h2 data-i18n="businessInputsTitle" class="text-base font-bold text-slate-900 flex items-center gap-1.5">
+                    💼 Business Inputs
+                </h2>
+                <!-- Input Mode Toggle -->
+                <div class="bg-slate-100 p-0.5 rounded-lg flex text-xs font-semibold text-slate-600">
+                    <button type="button" id="modeHourly" data-i18n="modeHourly" class="px-2.5 py-1 rounded-md bg-white text-blue-600 font-semibold shadow-xs cursor-pointer text-xs">Hourly Rate</button>
+                    <button type="button" id="modeAnnual" data-i18n="modeAnnual" class="px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 cursor-pointer text-xs">Annual Revenue</button>
+                </div>
+            </div>
+
+            <!-- Hourly Mode Inputs (Vertical) -->
+            <div id="hourlyModeGroup" class="space-y-3">
+                <!-- Hourly Rate -->
+                <div>
+                    <div class="flex justify-between items-center mb-1.5">
+                        <label for="hourlyRate" data-i18n="hourlyRateLabel" class="text-sm font-semibold text-slate-700">Hourly Rate (€)</label>
+                        <span data-i18n="exBtw" class="text-xs text-slate-400">excl. btw</span>
+                    </div>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 font-semibold text-sm">€</span>
+                        <input type="number" id="hourlyRate" value="135" min="10" max="1000" step="1" 
+                            class="w-full pl-7 pr-3 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 focus:outline-none font-bold text-slate-900 text-base transition-all font-mono-num">
+                    </div>
+                    <div class="flex items-center gap-1.5 mt-1.5">
+                        <span class="text-xs text-slate-400 font-medium">Presets:</span>
+                        <div class="flex gap-1 flex-wrap">
+                            <button type="button" class="preset-chip text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 hover:bg-blue-50 hover:text-blue-600 transition-colors cursor-pointer" data-rate="85">€85</button>
+                            <button type="button" class="preset-chip text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 hover:bg-blue-50 hover:text-blue-600 transition-colors cursor-pointer" data-rate="105">€105</button>
+                            <button type="button" class="preset-chip text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 hover:bg-blue-50 hover:text-blue-600 transition-colors cursor-pointer" data-rate="135">€135</button>
+                            <button type="button" class="preset-chip text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 hover:bg-blue-50 hover:text-blue-600 transition-colors cursor-pointer" data-rate="160">€160</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Billable Hours -->
+                <div>
+                    <div class="flex justify-between items-center mb-1.5">
+                        <label for="billableHours" data-i18n="billableHoursLabel" class="text-sm font-semibold text-slate-700">Hours / Year</label>
+                        <span id="hoursDisplay" class="text-xs font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-100 font-mono-num truncate max-w-[210px]">31.3 hrs/wk (~3.9 days)</span>
+                    </div>
+                    <input type="number" id="billableHours" value="1500" min="0" max="3000" step="10" 
+                        class="w-full px-3 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 focus:outline-none font-semibold text-slate-900 text-base transition-all font-mono-num">
+                </div>
+            </div>
+
+            <!-- Annual Mode Input (Hidden by default) -->
+            <div id="annualRevenueContainer" class="hidden">
+                <div class="flex justify-between items-center mb-1.5">
+                    <label for="annualRevenue" data-i18n="annualRevenueLabel" class="text-sm font-semibold text-slate-700">Annual Gross Turnover (€)</label>
+                    <span data-i18n="annualRevenueHelp" class="text-xs text-slate-400">excl. VAT / BTW</span>
+                </div>
+                <div class="relative">
+                    <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 font-semibold text-sm">€</span>
+                    <input type="number" id="annualRevenue" value="202500" min="0" max="2000000" step="1000" 
+                        class="w-full pl-7 pr-3 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 focus:outline-none font-bold text-slate-900 text-base transition-all font-mono-num">
+                </div>
+            </div>
+
+            <!-- Operating Expenses (Vertical) -->
+            <div>
+                <div class="flex items-center justify-between mb-1.5">
+                    <label for="expenses" data-i18n="expensesLabel" class="text-sm font-semibold text-slate-700">Operating Expenses (€ / year)</label>
+                </div>
+                <div class="relative">
+                    <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 font-semibold text-sm">€</span>
+                    <input type="number" id="expenses" value="10000" min="0" max="200000" step="250" 
+                        class="w-full pl-7 pr-3 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 focus:outline-none font-medium text-slate-800 text-base transition-all font-mono-num">
+                </div>
+            </div>
+
+            <!-- AOV Disability Insurance (Vertical) -->
+            <div>
+                <div class="flex items-center justify-between mb-1.5">
+                    <div class="flex items-center gap-1.5">
+                        <label for="aov" data-i18n="aovLabel" class="text-sm font-semibold text-slate-700">AOV Disability Insurance (€ / year)</label>
+                        <!-- Tooltip -->
+                        <div class="tip-container">
+                            <button type="button" class="text-slate-400 hover:text-blue-600 transition-colors p-0.5 rounded-full focus:outline-none cursor-pointer" aria-label="AOV Explanation">
+                                <svg class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor">
+                                    <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
+                                </svg>
+                            </button>
+                            <div class="tip-box">
+                                <span class="tip-bubble" data-i18n="tipAOV">
+                                    Premiums for an individual disability insurance (AOV) with periodic payouts are deductible in Box 1 as a personal deduction (uitgaven voor inkomensvoorzieningen), not as a business cost.
+                                </span>
+                                <div class="w-2 h-2 bg-slate-900 rotate-45 -mt-1 border-r border-b border-slate-700/80"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="relative">
+                    <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 font-semibold text-sm">€</span>
+                    <input type="number" id="aov" value="5000" min="0" max="50000" step="250" 
+                        class="w-full pl-7 pr-3 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 focus:outline-none font-medium text-slate-800 text-base transition-all font-mono-num">
+                </div>
+            </div>
+
+            <!-- Pension / Lijfrente (Vertical) -->
+            <div>
+                <div class="flex items-center justify-between mb-1.5">
+                    <div class="flex items-center gap-1.5">
+                        <label for="pension" data-i18n="pensionLabel" class="text-sm font-semibold text-slate-700">Pension / Lijfrente (€ / year)</label>
+                        <!-- Tooltip -->
+                        <div class="tip-container">
+                            <button type="button" class="text-slate-400 hover:text-blue-600 transition-colors p-0.5 rounded-full focus:outline-none cursor-pointer" aria-label="Pension Explanation">
+                                <svg class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor">
+                                    <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
+                                </svg>
+                            </button>
+                            <div class="tip-box">
+                                <span class="tip-bubble" data-i18n="tipPension">
+                                    Tax-deductible deposits into an approved private annuity / pension account (lijfrente) within your annual allowance (jaarruimte).
+                                </span>
+                                <div class="w-2 h-2 bg-slate-900 rotate-45 -mt-1 border-r border-b border-slate-700/80"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="relative">
+                    <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400 font-semibold text-sm">€</span>
+                    <input type="number" id="pension" value="15000" min="0" max="100000" step="500" 
+                        class="w-full pl-7 pr-3 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 focus:outline-none font-medium text-slate-800 text-base transition-all font-mono-num">
+                </div>
+            </div>
+
+            <!-- Entrepreneur Toggles (Clean Divider Rows) -->
+            <div class="pt-3 border-t border-slate-100 space-y-2">
+                <!-- Urencriterium -->
+                <div class="flex items-center justify-between py-1">
+                    <div>
+                        <div class="flex items-center gap-1.5">
+                            <span data-i18n="urencriteriumTitle" class="text-sm font-semibold text-slate-800">Urencriterium (≥ 1,225 hrs)</span>
+                            <!-- Tooltip -->
+                            <div class="tip-container">
+                                <button type="button" class="text-slate-400 hover:text-blue-600 transition-colors p-0.5 rounded-full focus:outline-none cursor-pointer" aria-label="Urencriterium Explanation">
+                                    <svg class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor">
+                                        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
+                                    </svg>
+                                </button>
+                                <div class="tip-box">
+                                    <span class="tip-bubble" data-i18n="tipUrencriterium">
+                                        Requirement to spend at least 1,225 hours per calendar year on business activities to qualify for entrepreneurial deductions.
+                                    </span>
+                                    <div class="w-2 h-2 bg-slate-900 rotate-45 -mt-1 border-r border-b border-slate-700/80"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <span id="zaLabel" class="text-xs text-slate-500 block">€1,200 Zelfstandigenaftrek</span>
+                    </div>
+                    <input type="checkbox" id="urencriterium" checked class="w-5 h-5 text-blue-600 rounded-md border-slate-300 focus:ring-blue-500 cursor-pointer">
+                </div>
+
+                <!-- Startersaftrek -->
+                <div class="flex items-center justify-between py-1 border-t border-slate-100/80">
+                    <div>
+                        <div class="flex items-center gap-1.5">
+                            <span data-i18n="startersaftrekTitle" class="text-sm font-semibold text-slate-800">Startersaftrek</span>
+                            <!-- Tooltip -->
+                            <div class="tip-container">
+                                <button type="button" class="text-slate-400 hover:text-blue-600 transition-colors p-0.5 rounded-full focus:outline-none cursor-pointer" aria-label="Startersaftrek Explanation">
+                                    <svg class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor">
+                                        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
+                                    </svg>
+                                </button>
+                                <div class="tip-box">
+                                    <span class="tip-bubble" data-i18n="tipStarters">
+                                        Additional tax deduction of €2,123 (2025 and 2026; €10 in 2027) for starting entrepreneurs, applicable in at most 3 of your first 5 years.
+                                    </span>
+                                    <div class="w-2 h-2 bg-slate-900 rotate-45 -mt-1 border-r border-b border-slate-700/80"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <span id="startersaftrekSub" data-i18n="startersaftrekSub" class="text-xs text-slate-500 block">+€2,123 (first 3 yrs)</span>
+                    </div>
+                    <input type="checkbox" id="startersaftrek" class="w-5 h-5 text-blue-600 rounded-md border-slate-300 focus:ring-blue-500 cursor-pointer">
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT COLUMN: Results & Period Breakdowns -->
+        <div class="col-span-1 md:col-span-7 right-card space-y-4">
+            
+            <!-- Main Take-Home Banner (Obsidian Card) -->
+            <div class="bg-slate-950 text-white p-5 sm:p-6 rounded-2xl shadow-sm border border-slate-800">
+                <div class="flex items-center justify-between mb-2">
+                    <span data-i18n="takeHomeHeader" class="text-slate-400 text-xs font-semibold uppercase tracking-wider">Estimated Net Take-Home</span>
+                    <div class="flex items-center gap-1.5">
+                        <span id="effectiveRateBadge" class="bg-slate-900 text-slate-300 text-xs font-semibold px-2.5 py-0.5 rounded-full border border-slate-800 font-mono-num">32% Tax Rate</span>
+                        <span id="netMarginBadge" class="bg-emerald-950 text-emerald-400 text-xs font-semibold px-2.5 py-0.5 rounded-full border border-emerald-900/80 font-mono-num">50% Net Margin</span>
+                    </div>
+                </div>
+
+                <div class="mt-2 flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-3">
+                    <div>
+                        <span id="netMonthly" class="text-4xl sm:text-5xl font-extrabold tracking-tight font-mono-num text-white">€0</span>
+                        <span data-i18n="perMonth" class="text-slate-400 text-base sm:text-lg font-medium ml-1">/ month</span>
+                    </div>
+                    <div class="sm:text-right border-t sm:border-t-0 border-slate-800 pt-2 sm:pt-0">
+                        <span id="netAnnual" class="text-2xl sm:text-3xl font-bold font-mono-num text-emerald-400">€0</span>
+                        <span data-i18n="annualNetCash" class="text-slate-400 text-xs block font-medium">annual net cash</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Period Breakdown Tabs Card -->
+            <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-xs border border-slate-200/90">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 mb-3.5">
+                    <h3 data-i18n="periodBreakdownTitle" class="text-base font-bold text-slate-900 flex items-center gap-1.5">
+                        ⏱️ Period Breakdown
+                    </h3>
+                    <!-- Tabs -->
+                    <div class="inline-flex p-0.5 bg-slate-100 rounded-lg text-xs font-semibold text-slate-600 overflow-x-auto">
+                        <button type="button" class="tab-btn px-2.5 py-1 rounded-md transition-all cursor-pointer" data-period="year" id="tabYear" data-i18n="tabYear">Year</button>
+                        <button type="button" class="tab-btn px-2.5 py-1 rounded-md transition-all cursor-pointer" data-period="quarter" id="tabQuarter" data-i18n="tabQuarter">Quarter</button>
+                        <button type="button" class="tab-btn active px-2.5 py-1 rounded-md transition-all cursor-pointer" data-period="month" id="tabMonth" data-i18n="tabMonth">Month</button>
+                        <button type="button" class="tab-btn px-2.5 py-1 rounded-md transition-all cursor-pointer" data-period="week" id="tabWeek" data-i18n="tabWeek">Week</button>
+                        <button type="button" class="tab-btn px-2.5 py-1 rounded-md transition-all cursor-pointer" data-period="day" id="tabDay" data-i18n="tabDay">Day</button>
+                        <button type="button" class="tab-btn px-2.5 py-1 rounded-md transition-all cursor-pointer" data-period="hour" id="tabHour" data-i18n="tabHour">Hour</button>
+                    </div>
+                </div>
+
+                <!-- Period Summary Grid (Unified Flat Grid, No Nested Cards) -->
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-1">
+                    <div class="py-1.5">
+                        <span data-i18n="periodGrossLabel" class="text-xs text-slate-500 font-medium block">Gross Revenue</span>
+                        <span id="periodGross" class="text-base font-bold text-slate-900 font-mono-num">€0</span>
+                    </div>
+                    <div class="py-1.5">
+                        <span data-i18n="periodExpensesLabel" class="text-xs text-slate-500 font-medium block">Expenses</span>
+                        <span id="periodExpenses" class="text-base font-bold text-slate-700 font-mono-num">-€0</span>
+                    </div>
+                    <div class="py-1.5">
+                        <span data-i18n="periodTaxableLabel" class="text-xs text-slate-500 font-medium block">Taxable Profit</span>
+                        <span id="periodTaxable" class="text-base font-bold text-slate-800 font-mono-num">€0</span>
+                    </div>
+                    <div class="py-1.5">
+                        <span data-i18n="periodZvwLabel" class="text-xs text-slate-500 font-medium block">Zvw Health Premie</span>
+                        <span id="periodZvw" class="text-base font-bold text-rose-600 font-mono-num">-€0</span>
+                    </div>
+                    <div class="py-1.5">
+                        <span data-i18n="periodTaxLabel" class="text-xs text-slate-500 font-medium block">Box 1 Income Tax</span>
+                        <span id="periodTax" class="text-base font-bold text-rose-600 font-mono-num">-€0</span>
+                    </div>
+                    <div class="py-1.5">
+                        <span data-i18n="periodPersonalLabel" class="text-xs text-slate-500 font-medium block">Personal deductions (AOV, lijfrente)</span>
+                        <span id="periodPersonal" class="text-base font-bold text-slate-700 font-mono-num">-€0</span>
+                    </div>
+                    <div class="py-1.5">
+                        <span data-i18n="periodNetLabel" class="text-xs text-emerald-800 font-medium block">Net Take-Home</span>
+                        <span id="periodNet" class="text-base font-extrabold text-emerald-800 font-mono-num">€0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Revenue Distribution Stacked Bar -->
+            <div class="bg-white p-4 rounded-2xl shadow-xs border border-slate-200/90">
+                <h3 data-i18n="distTitle" class="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2.5">Where Does Your Turnover Go?</h3>
+                <div class="h-3 rounded-full bg-slate-100 overflow-hidden flex w-full">
+                    <div id="distNetBar" class="bg-emerald-500 h-full transition-all duration-300" style="width: 50%" title="Net Income"></div>
+                    <div id="distTaxBar" class="bg-rose-500 h-full transition-all duration-300" style="width: 30%" title="Taxes & Zvw"></div>
+                    <div id="distPensionBar" class="bg-indigo-500 h-full transition-all duration-300" style="width: 10%" title="Pension & AOV"></div>
+                    <div id="distExpBar" class="bg-slate-400 h-full transition-all duration-300" style="width: 10%" title="Operating Expenses"></div>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2.5 text-xs font-medium">
+                    <div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500"></span><span data-i18n="distNet" class="text-slate-600">Net Take-Home:</span> <span id="distNetLabel" class="font-mono-num font-bold text-slate-900">0%</span></div>
+                    <div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-rose-500"></span><span data-i18n="distTax" class="text-slate-600">Tax & Zvw:</span> <span id="distTaxLabel" class="font-mono-num font-bold text-slate-900">0%</span></div>
+                    <div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-indigo-500"></span><span data-i18n="distPension" class="text-slate-600">Pension & AOV:</span> <span id="distPensionLabel" class="font-mono-num font-bold text-slate-900">0%</span></div>
+                    <div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-slate-400"></span><span data-i18n="distExp" class="text-slate-600">Expenses:</span> <span id="distExpLabel" class="font-mono-num font-bold text-slate-900">0%</span></div>
+                </div>
+            </div>
+
+            <!-- Detailed Financial & Tax Breakdown Table -->
+            <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-xs border border-slate-200/90">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-2.5 mb-2.5">
+                    <h3 data-i18n="detailedTitle" class="text-base font-bold text-slate-900 flex items-center gap-1.5">
+                        📊 Detailed Dutch Tax Breakdown
+                    </h3>
+                    <span id="activeYearBadge" class="text-xs font-semibold text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-full border border-blue-100 font-mono-num">Tax Year 2026</span>
+                </div>
+
+                <div class="space-y-1 text-sm">
+                    <!-- Revenue -->
+                    <div class="flex justify-between py-1.5 border-b border-slate-100">
+                        <span data-i18n="rowRevenue" class="text-slate-600">Gross Turnover (Omzet)</span>
+                        <span id="outRevenue" class="font-semibold text-slate-900 font-mono-num">€0</span>
+                    </div>
+
+                    <!-- Expenses -->
+                    <div class="flex justify-between py-1.5 border-b border-slate-100">
+                        <span data-i18n="rowExpenses" class="text-slate-600">Operating Expenses</span>
+                        <span id="outExpenses" class="font-semibold text-slate-700 font-mono-num">-€0</span>
+                    </div>
+
+                    <!-- Profit before deductions -->
+                    <div class="flex justify-between py-2 border-y border-slate-200/80">
+                        <span data-i18n="rowProfitBefore" class="font-bold text-slate-900">Gross Business Profit (Winst uit onderneming)</span>
+                        <span id="outProfitBefore" class="font-bold text-slate-900 font-mono-num">€0</span>
+                    </div>
+
+                    <!-- Zelfstandigenaftrek -->
+                    <div class="flex justify-between py-1.5 border-b border-slate-100">
+                        <div class="flex items-center gap-1.5">
+                            <span data-i18n="rowZA" class="text-slate-600">Zelfstandigenaftrek</span>
+                            <!-- Instant Popover Tooltip -->
+                            <div class="tip-container">
+                                <button type="button" class="text-slate-400 hover:text-blue-600 transition-colors p-0.5 rounded-full focus:outline-none cursor-pointer" aria-label="Zelfstandigenaftrek Explanation">
+                                    <svg class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor">
+                                        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
+                                    </svg>
+                                </button>
+                                <div class="tip-box">
+                                    <span class="tip-bubble" data-i18n="tipZA">
+                                        Tax deduction for entrepreneurs who work at least 1,225 hours per year in their business. €900 in 2027, €1,200 in 2026 (€2,470 in 2025).
+                                    </span>
+                                    <div class="w-2 h-2 bg-slate-900 rotate-45 -mt-1 border-r border-b border-slate-700/80"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <span id="outZA" class="font-semibold text-emerald-600 font-mono-num">-€0</span>
+                    </div>
+
+                    <!-- Startersaftrek -->
+                    <div class="flex justify-between py-1.5 border-b border-slate-100">
+                        <div class="flex items-center gap-1.5">
+                            <span data-i18n="rowStarters" class="text-slate-600">Startersaftrek</span>
+                            <!-- Instant Popover Tooltip -->
+                            <div class="tip-container">
+                                <button type="button" class="text-slate-400 hover:text-blue-600 transition-colors p-0.5 rounded-full focus:outline-none cursor-pointer" aria-label="Startersaftrek Explanation">
+                                    <svg class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor">
+                                        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
+                                    </svg>
+                                </button>
+                                <div class="tip-box">
+                                    <span class="tip-bubble" data-i18n="tipStarters">
+                                        Additional tax deduction of €2,123 (2025 and 2026; €10 in 2027) for starting entrepreneurs, applicable in at most 3 of your first 5 years.
+                                    </span>
+                                    <div class="w-2 h-2 bg-slate-900 rotate-45 -mt-1 border-r border-b border-slate-700/80"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <span id="outStarters" class="font-semibold text-emerald-600 font-mono-num">-€0</span>
+                    </div>
+
+                    <!-- MKB Winstvrijstelling -->
+                    <div class="flex justify-between py-1.5 border-b border-slate-100">
+                        <div class="flex items-center gap-1.5">
+                            <span data-i18n="rowMKB" class="text-slate-600">MKB-Winstvrijstelling (12.7%)</span>
+                            <!-- Instant Popover Tooltip -->
+                            <div class="tip-container">
+                                <button type="button" class="text-slate-400 hover:text-blue-600 transition-colors p-0.5 rounded-full focus:outline-none cursor-pointer" aria-label="MKB-Winstvrijstelling Explanation">
+                                    <svg class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor">
+                                        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
+                                    </svg>
+                                </button>
+                                <div class="tip-box">
+                                    <span class="tip-bubble" data-i18n="tipMKB">
+                                        Tax exemption of 12.7% on your business profit after deducting Zelfstandigenaftrek & Startersaftrek.
+                                    </span>
+                                    <div class="w-2 h-2 bg-slate-900 rotate-45 -mt-1 border-r border-b border-slate-700/80"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <span id="outMKB" class="font-semibold text-emerald-600 font-mono-num">-€0</span>
+                    </div>
+
+                    <!-- Fiscale Winst -->
+                    <div class="flex justify-between py-2 border-y border-slate-200/80">
+                        <div class="flex items-center gap-1.5">
+                            <span data-i18n="rowTaxableProfit" class="font-bold text-slate-900">Taxable Business Profit (Fiscale Winst)</span>
+                            <!-- Tooltip -->
+                            <div class="tip-container">
+                                <button type="button" class="text-slate-400 hover:text-blue-600 transition-colors p-0.5 rounded-full focus:outline-none cursor-pointer" aria-label="Fiscale Winst Explanation">
+                                    <svg class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor">
+                                        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
+                                    </svg>
+                                </button>
+                                <div class="tip-box">
+                                    <span class="tip-bubble" data-i18n="tipFiscaleWinst">
+                                        Taxable business profit after deducting operating expenses, entrepreneurial deductions, and the 12.7% MKB exemption.
+                                    </span>
+                                    <div class="w-2 h-2 bg-slate-900 rotate-45 -mt-1 border-r border-b border-slate-700/80"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <span id="outTaxableProfit" class="font-bold text-slate-900 font-mono-num">€0</span>
+                    </div>
+
+                    <!-- Zvw -->
+                    <div class="flex justify-between py-1.5 border-b border-slate-100">
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-slate-600" id="zvwLabel">Zvw Healthcare Tax</span>
+                            <!-- Tooltip -->
+                            <div class="tip-container">
+                                <button type="button" id="zvwTooltip" class="text-slate-400 hover:text-blue-600 transition-colors p-0.5 rounded-full focus:outline-none cursor-pointer" aria-label="Zvw Explanation">
+                                    <svg class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor">
+                                        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
+                                    </svg>
+                                </button>
+                                <div class="tip-box">
+                                    <span class="tip-bubble" data-i18n="tipZvw">
+                                        Mandatory income-dependent healthcare contribution over your taxable business profit (AOV and lijfrente do not lower it). In 2027: 5.02% capped at €82,543 base (max €4,144). In 2026: 4.85% capped at €79,409 base (max €3,851). In 2025: 5.26% capped at €75,864 (max €3,990).
+                                    </span>
+                                    <div class="w-2 h-2 bg-slate-900 rotate-45 -mt-1 border-r border-b border-slate-700/80"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <span id="outZvw" class="font-semibold text-rose-600 font-mono-num">-€0</span>
+                    </div>
+
+                    <!-- Personal deductions: AOV + lijfrente -->
+                    <div class="flex justify-between py-1.5 border-b border-slate-100">
+                        <div class="flex items-center gap-1.5">
+                            <span data-i18n="rowPersonalDeductions" class="text-slate-600">Personal deductions (AOV, lijfrente)</span>
+                            <!-- Tooltip -->
+                            <div class="tip-container">
+                                <button type="button" class="text-slate-400 hover:text-blue-600 transition-colors p-0.5 rounded-full focus:outline-none cursor-pointer" aria-label="Personal Deductions Explanation">
+                                    <svg class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor">
+                                        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
+                                    </svg>
+                                </button>
+                                <div class="tip-box">
+                                    <span class="tip-bubble" data-i18n="tipPersonalDeductions">
+                                        AOV premiums and lijfrente deposits (uitgaven voor inkomensvoorzieningen). They lower your Box 1 taxable income, but not your business profit or the Zvw base.
+                                    </span>
+                                    <div class="w-2 h-2 bg-slate-900 rotate-45 -mt-1 border-r border-b border-slate-700/80"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <span id="outPensionDed" class="font-semibold text-emerald-600 font-mono-num">-€0</span>
+                    </div>
+
+                    <!-- Taxable Income Box 1 -->
+                    <div class="flex justify-between py-2 border-y border-slate-200/80">
+                        <div class="flex items-center gap-1.5">
+                            <span data-i18n="rowTaxableIncome" class="font-bold text-slate-900">Taxable Income (Box 1)</span>
+                            <!-- Tooltip -->
+                            <div class="tip-container">
+                                <button type="button" class="text-slate-400 hover:text-blue-600 transition-colors p-0.5 rounded-full focus:outline-none cursor-pointer" aria-label="Taxable Income Explanation">
+                                    <svg class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor">
+                                        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
+                                    </svg>
+                                </button>
+                                <div class="tip-box">
+                                    <span class="tip-bubble" data-i18n="tipTaxableIncome">
+                                        Box 1 taxable income (Fiscale winst minus AOV premiums and lijfrente deposits).
+                                    </span>
+                                    <div class="w-2 h-2 bg-slate-900 rotate-45 -mt-1 border-r border-b border-slate-700/80"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <span id="outTaxableIncome" class="font-bold text-slate-900 font-mono-num">€0</span>
+                    </div>
+
+                    <!-- Box 1 gross tax -->
+                    <div class="flex justify-between py-1.5 border-b border-slate-100">
+                        <span data-i18n="rowBox1Gross" class="text-slate-600">Gross Box 1 Tax (before credits, incl. tariefsaanpassing)</span>
+                        <span id="outBox1Gross" class="font-semibold text-slate-700 font-mono-num">€0</span>
+                    </div>
+
+                    <!-- Heffingskortingen -->
+                    <div class="flex justify-between py-1.5 border-b border-slate-100">
+                        <div class="flex items-center gap-1.5">
+                            <span data-i18n="rowCredits" class="text-slate-600">Applied Tax Credits (Heffingskortingen)</span>
+                            <!-- Tooltip -->
+                            <div class="tip-container">
+                                <button type="button" class="text-slate-400 hover:text-blue-600 transition-colors p-0.5 rounded-full focus:outline-none cursor-pointer" aria-label="Heffingskortingen Explanation">
+                                    <svg class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor">
+                                        <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
+                                    </svg>
+                                </button>
+                                <div class="tip-box">
+                                    <span class="tip-bubble" data-i18n="tipCredits">
+                                        Direct reductions on Box 1 income tax: General Tax Credit (Algemene heffingskorting) and Labor Tax Credit (Arbeidskorting).
+                                    </span>
+                                    <div class="w-2 h-2 bg-slate-900 rotate-45 -mt-1 border-r border-b border-slate-700/80"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <span id="outCredits" class="font-semibold text-emerald-600 font-mono-num">-€0</span>
+                    </div>
+
+                    <!-- Final Box 1 Tax -->
+                    <div class="flex justify-between py-1.5 border-b border-slate-100">
+                        <span data-i18n="rowTax" class="font-semibold text-rose-600">Final Box 1 Income Tax</span>
+                        <span id="outTax" class="font-bold text-rose-600 font-mono-num">-€0</span>
+                    </div>
+
+                    <!-- Net Take Home -->
+                    <div class="flex justify-between py-3 border-t-2 border-emerald-500 font-bold text-slate-950 text-base mt-2">
+                        <span data-i18n="rowNetTakeHome">Annual Net Disposable Cash</span>
+                        <span id="outNetTakeHome" class="font-extrabold text-emerald-700 text-lg font-mono-num">€0</span>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+<!-- Toast Notification for Link Copy -->
+<div id="toastNotification" class="fixed bottom-5 right-5 bg-slate-900 text-white px-3.5 py-2.5 rounded-xl shadow-xl text-xs font-semibold flex items-center gap-2 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none z-50">
+    <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+    <span>Link copied to clipboard!</span>
+</div>
+
+<!-- Application Script -->
+<script type="module" src="{{base}}/js/app.js"></script>

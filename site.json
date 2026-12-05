@@ -1,0 +1,27 @@
+{
+  "baseUrl": "https://towerrelay007.github.io/dutch-zzp-tax-calculator",
+  "siteName": {
+    "en": "Dutch ZZP Tax Calculator",
+    "nl": "ZZP Belastingcalculator"
+  },
+  "contactEmail": "",
+  "calculator": {
+    "en": {
+      "title": "Dutch ZZP Tax Calculator 2025–2027: Net Income",
+      "description": "Free calculator for Dutch freelancers (ZZP): net income, Box 1 income tax, Zvw, zelfstandigenaftrek and MKB-winstvrijstelling for 2025, 2026 and 2027."
+    },
+    "nl": {
+      "title": "ZZP Belastingcalculator 2025–2027: netto inkomen",
+      "description": "Gratis calculator voor zzp'ers: netto inkomen, inkomstenbelasting box 1, Zvw, zelfstandigenaftrek en mkb-winstvrijstelling voor 2025, 2026 en 2027."
+    }
+  },
+  "nav": {
+    "header": ["calculator", "about"],
+    "footer": ["about", "disclosure", "privacy"],
+    "labels": {
+      "en": { "calculator": "Calculator", "about": "About", "disclosure": "Disclosure", "privacy": "Privacy" },
+      "nl": { "calculator": "Calculator", "about": "Over deze site", "disclosure": "Openbaarmaking", "privacy": "Privacy" }
+    }
+  },
+  "officialDomains": ["belastingdienst.nl", "rijksoverheid.nl", "kvk.nl", "wetten.overheid.nl", "ondernemersplein.overheid.nl"]
+}

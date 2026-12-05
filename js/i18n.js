@@ -7,7 +7,7 @@ export const TRANSLATIONS = {
   en: {
     // Header
     appTitle: "Dutch ZZP Tax Calculator",
-    thetaxBadge: "thetax style",
+    taxYearsBadge: "Tax years 2025, 2026 and 2027",
     appSubtitle: "Calculate net take-home pay, Box 1 income tax, Zvw healthcare tax, and deductions for Dutch sole proprietors (eenmanszaken).",
     shareBtn: "Share",
     resetBtn: "Reset",
@@ -39,7 +39,7 @@ export const TRANSLATIONS = {
     startersaftrekTitle: "Startersaftrek",
     startersaftrekSub: "Extra €2,123 deduction (first 3 yrs)",
     startersaftrekSub2027: "Extra €10 deduction (first 3 yrs)",
-    provisionalNote: "Provisional 2027 figures: the 2027 tax plan is not final yet, so amounts can still change.",
+    provisionalNote: "Provisional 2027 figures: the 2027 tax plan is not final yet, so amounts can still change. The 2027 arbeidskorting still uses the 2026 table, because the 2027 table is not published yet.",
 
     // Hero Take-Home Banner
     takeHomeHeader: "Estimated Net Take-Home",
@@ -103,15 +103,13 @@ export const TRANSLATIONS = {
     tipTaxableIncome: "Box 1 taxable income (Fiscale winst minus AOV premiums and lijfrente deposits).",
 
     // Footer
-    footerDisclaimer: "Disclaimer: This calculator provides realistic estimates based on Dutch Ministry of Finance (Belastingdienst) rules for 2025, 2026 and 2027. Consult a registered Dutch tax adviser (belastingadviseur) for individual filings.",
-    footerSource: "GitHub Source",
-    footerBuildNote: "Built with zero build tools. Uses vanilla JS and Tailwind CSS. Hosted on GitHub Pages."
+    footerDisclaimer: "Disclaimer: This calculator gives estimates. The 2025 and 2026 figures follow the published Belastingdienst rules. The 2027 figures come from the Belastingplan 2027 bill and the Staatscourant, and some can still change. Consult a registered Dutch tax adviser (belastingadviseur) for individual filings."
   },
 
   nl: {
     // Header
     appTitle: "Nederlandse ZZP Belastingcalculator",
-    thetaxBadge: "thetax stijl",
+    taxYearsBadge: "Belastingjaren 2025, 2026 en 2027",
     appSubtitle: "Bereken je netto besteedbaar inkomen, Box 1 inkomstenbelasting, Zvw premie en ondernemersaftrek voor ZZP en eenmanszaken.",
     shareBtn: "Delen",
     resetBtn: "Herstellen",
@@ -143,7 +141,7 @@ export const TRANSLATIONS = {
     startersaftrekTitle: "Startersaftrek",
     startersaftrekSub: "Extra €2.123 aftrek (eerste 3 jaar)",
     startersaftrekSub2027: "Extra €10 aftrek (eerste 3 jaar)",
-    provisionalNote: "Voorlopige cijfers voor 2027: het Belastingplan 2027 is nog niet definitief, dus bedragen kunnen nog veranderen.",
+    provisionalNote: "Voorlopige cijfers voor 2027: het Belastingplan 2027 is nog niet definitief, dus bedragen kunnen nog veranderen. De arbeidskorting voor 2027 gebruikt nog de tabel van 2026, omdat de tabel voor 2027 nog niet is gepubliceerd.",
 
     // Hero Take-Home Banner
     takeHomeHeader: "Geschat Netto Inkomen",
@@ -207,9 +205,7 @@ export const TRANSLATIONS = {
     tipTaxableIncome: "Belastbaar inkomen uit werk en woning (Fiscale winst minus AOV-premies en lijfrente-inleg).",
 
     // Footer
-    footerDisclaimer: "Disclaimer: Deze calculator biedt realistische schattingen op basis van de officiële Belastingdienst regels voor 2025, 2026 en 2027. Raadpleeg een geregistreerd belastingadviseur voor definitieve aangiften.",
-    footerSource: "Broncode op GitHub",
-    footerBuildNote: "Gebouwd zonder build-tools. Pure vanilla JS en Tailwind CSS. Gehost op GitHub Pages."
+    footerDisclaimer: "Disclaimer: Deze calculator geeft schattingen. De cijfers voor 2025 en 2026 volgen de gepubliceerde regels van de Belastingdienst. De cijfers voor 2027 komen uit het wetsvoorstel Belastingplan 2027 en de Staatscourant, en sommige kunnen nog veranderen. Raadpleeg een geregistreerd belastingadviseur voor definitieve aangiften."
   }
 };
 

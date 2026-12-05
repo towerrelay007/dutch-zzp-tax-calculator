@@ -1,6 +1,6 @@
 # 🇳🇱 Dutch ZZP & Freelance Tax Calculator (2025–2027)
 
-A clean, responsive, single-page net income and Dutch tax calculator inspired by **thetax.nl**, specifically built for Dutch sole proprietors (*ZZP'ers* and *eenmanszaken*).
+A clean, responsive net income and Dutch tax calculator for Dutch sole proprietors (*ZZP'ers* and *eenmanszaken*), published as a small bilingual (English and Dutch) static site.
 
 **Live Calculator:** [https://towerrelay007.github.io/dutch-zzp-tax-calculator/](https://towerrelay007.github.io/dutch-zzp-tax-calculator/)
 
@@ -9,7 +9,7 @@ A clean, responsive, single-page net income and Dutch tax calculator inspired by
 ## ✨ Features
 
 - **Bilingual Interface (English 🇬🇧 & Dutch 🇳🇱):** Seamless one-click switching between English and official Dutch fiscal terminology, with language preferences saved to `localStorage` and URL hash.
-- **thetax.nl Period View:** Switch between **Year**, **Quarter**, **Month**, **Week**, **Day**, and **Hour** breakdowns for instant financial clarity.
+- **Period View:** Switch between **Year**, **Quarter**, **Month**, **Week**, **Day**, and **Hour** breakdowns for instant financial clarity.
 - **Tax Years 2025, 2026 & 2027:** Toggle between the tax years. The default is 2026 until 1 May 2027, then 2027. Some 2027 figures are provisional and the calculator says so.
 - **Dual Input Modes:** Calculate based on **Hourly Rate + Billable Hours** or direct **Annual Turnover**.
 - **Accurate Dutch Tax Model:**
@@ -23,7 +23,7 @@ A clean, responsive, single-page net income and Dutch tax calculator inspired by
 - **Personal Deductions:** AOV (disability insurance) premiums and Pension/Lijfrente (jaarruimte/reserveringsruimte) are deducted from Box 1 income as uitgaven voor inkomensvoorzieningen. They are not business costs and do not lower the Zvw base.
 - **Revenue Distribution Visualization:** Color-coded distribution bar displaying your revenue breakdown (Net income, Tax/Zvw, Pension & AOV, Expenses).
 - **URL Bookmark & Share:** Inputs automatically synchronize with the URL hash for easy sharing and saving.
-- **Zero-Build Architecture:** Pure HTML5, modern vanilla JavaScript (ES modules), and Tailwind CSS with no npm build dependencies required.
+- **Zero-Dependency Build:** Pure HTML5, modern vanilla JavaScript (ES modules), and Tailwind CSS. A small `build.js` (Node built-ins only, no npm install) writes the static site into `dist/`.
 
 ---
 
@@ -50,14 +50,27 @@ Sources: Belastingdienst, Belastingplan 2027 (Kamerstukken 37022) and Staatscour
 
 ## 🚀 Local Development & Testing
 
-Since this project has no build step, you can run and test it directly in your browser:
+The site is built by `build.js` with Node's built-in modules only (no `npm install`).
 
-### Run Locally
-Using Python's built-in web server:
+### Project layout
+- `site.json`: base URL, site names, contact email, calculator title/description, navigation.
+- `templates/`: `layout.html` (shared head, header, footer), `calculator.html` (calculator body), `redirect.html` (root page).
+- `content/en/*.html`, `content/nl/*.html`: guide and page fragments. Each starts with `<!--meta {JSON} -->` (see the comment at the top of `build.js`).
+- `js/`: calculator code (tax engine, translations, app).
+
+### Build and run locally
 ```bash
-python3 -m http.server 8000
+npm run build            # writes dist/
 ```
-Then open `http://localhost:8000` in your browser.
+All internal links start with the path of `site.json` `baseUrl` (now `/dutch-zzp-tax-calculator`). To preview, serve `dist/` under that path:
+```bash
+mkdir -p /tmp/zzp-site && ln -sfn "$PWD/dist" /tmp/zzp-site/dutch-zzp-tax-calculator
+python3 -m http.server 8000 -d /tmp/zzp-site
+```
+Then open `http://localhost:8000/dutch-zzp-tax-calculator/`.
+
+### Deploy
+`.github/workflows/deploy.yml` runs the tests, builds `dist/` and deploys it to GitHub Pages on every push to `main`. In the repository settings, set Pages → Source to "GitHub Actions". For a custom domain, change `baseUrl` in `site.json`: the build then writes the `CNAME` file.
 
 ### Run Automated Tests
 Unit tests use the native Node.js test runner to verify calculation accuracy against official Dutch tax rules:

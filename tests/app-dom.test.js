@@ -8,11 +8,14 @@ import { calculateZZPTax, SUPPORTED_YEARS } from '../js/tax-engine.js';
 import { TRANSLATIONS } from '../js/i18n.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const htmlPath = path.resolve(__dirname, '../index.html');
+const calculatorPath = path.resolve(__dirname, '../templates/calculator.html');
+const layoutPath = path.resolve(__dirname, '../templates/layout.html');
 const appJsPath = path.resolve(__dirname, '../js/app.js');
+// The calculator page is the calculator template rendered inside the layout (header, language links, footer).
+const readPage = () => fs.readFileSync(calculatorPath, 'utf8') + '\n' + fs.readFileSync(layoutPath, 'utf8');
 
-test('all getElementById targets in app.js exist in index.html', () => {
-  const html = fs.readFileSync(htmlPath, 'utf8');
+test('all getElementById targets in app.js exist in the calculator page', () => {
+  const html = readPage();
   const appJs = fs.readFileSync(appJsPath, 'utf8');
 
   const matches = [...appJs.matchAll(/document\.getElementById\(['"]([^'"]+)['"]\)/g)];
@@ -27,11 +30,11 @@ test('all getElementById targets in app.js exist in index.html', () => {
     }
   }
 
-  assert.deepEqual(missingIds, [], `All queried IDs in app.js must exist in index.html. Missing: ${missingIds.join(', ')}`);
+  assert.deepEqual(missingIds, [], `All queried IDs in app.js must exist in the calculator page. Missing: ${missingIds.join(', ')}`);
 });
 
-test('all data-i18n attributes in index.html exist in translations dictionary', () => {
-  const html = fs.readFileSync(htmlPath, 'utf8');
+test('all data-i18n attributes in the calculator page exist in translations dictionary', () => {
+  const html = readPage();
   const matches = [...html.matchAll(/data-i18n=['"]([^'"]+)['"]/g)];
   const keys = [...new Set(matches.map(m => m[1]))];
 
@@ -87,10 +90,10 @@ test('default calculation yields non-zero taxes and positive net disposable cash
 });
 
 test('results table shows a personal deductions row (AOV + lijfrente) and expenses without AOV', () => {
-  const html = fs.readFileSync(htmlPath, 'utf8');
+  const html = readPage();
   const appJs = fs.readFileSync(appJsPath, 'utf8');
 
-  assert.ok(html.includes('data-i18n="rowPersonalDeductions"'), 'index.html must use rowPersonalDeductions');
+  assert.ok(html.includes('data-i18n="rowPersonalDeductions"'), 'the calculator page must use rowPersonalDeductions');
   assert.ok(/id="outPensionDed"/.test(html), 'outPensionDed row must still exist');
   assert.equal(TRANSLATIONS.en.rowPersonalDeductions, 'Personal deductions (AOV, lijfrente)');
   assert.equal(TRANSLATIONS.nl.rowPersonalDeductions, 'Persoonlijke aftrekposten (AOV, lijfrente)');
@@ -108,7 +111,7 @@ test('results table shows a personal deductions row (AOV + lijfrente) and expens
 
 test('no outdated 2025 Zvw figures in UI text or README', () => {
   const readme = fs.readFileSync(path.resolve(__dirname, '../README.md'), 'utf8');
-  const html = fs.readFileSync(htmlPath, 'utf8');
+  const html = readPage();
   const texts = [html, readme, JSON.stringify(TRANSLATIONS)];
   for (const text of texts) {
     assert.ok(!/5[.,]32\s*%/.test(text), 'stale 5.32% Zvw rate found');
@@ -119,11 +122,11 @@ test('no outdated 2025 Zvw figures in UI text or README', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Task 2: tax year 2027. app.js runs against a minimal fake DOM built from index.html.
+// Task 2: tax year 2027. app.js runs against a minimal fake DOM built from the calculator page.
 // ---------------------------------------------------------------------------
 
-test('index.html has taxYear2027 button and provisionalNote', () => {
-  const html = fs.readFileSync(htmlPath, 'utf8');
+test('calculator template has taxYear2027 button and provisionalNote', () => {
+  const html = readPage();
   assert.match(html, /<button[^>]*id="taxYear2027"[^>]*>2027<\/button>/);
   assert.match(html, /id="provisionalNote"[^>]*data-i18n="provisionalNote"/);
   const order = ['taxYear2027', 'taxYear2026', 'taxYear2025'].map(id => html.indexOf(`id="${id}"`));
@@ -156,8 +159,8 @@ function fakeElement(attrs) {
 }
 
 let bootCount = 0;
-async function bootApp(hash = '') {
-  const html = fs.readFileSync(htmlPath, 'utf8');
+async function bootApp(hash = '', { pageLang, storedLang = null } = {}) {
+  const html = readPage();
   const elements = [...html.matchAll(/<[a-zA-Z][^<>]*>/g)].map(([tag]) => {
     const attrs = {};
     for (const m of tag.replace(/^<\w+/, '').matchAll(/([\w-]+)(?:="([^"]*)")?/g)) attrs[m[1]] = m[2] ?? '';
@@ -168,7 +171,7 @@ async function bootApp(hash = '') {
   const location = { hash, pathname: '/', href: 'http://localhost/' + hash };
   const globals = {
     document: {
-      documentElement: {},
+      documentElement: pageLang ? { lang: pageLang } : {},
       getElementById: id => byId.get(id) ?? null,
       querySelectorAll: selector => {
         if (selector === '[data-i18n]') return elements.filter(e => 'data-i18n' in e.attrs);
@@ -180,7 +183,7 @@ async function bootApp(hash = '') {
       history: { replaceState: (a, b, url) => { location.hash = url.startsWith('#') ? url : ''; } },
       addEventListener: (type, fn) => { handlers[type] = fn; }
     },
-    localStorage: { getItem: () => null, setItem: () => {} }
+    localStorage: { getItem: () => storedLang, setItem: () => {} }
   };
   for (const [name, value] of Object.entries(globals)) {
     Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
@@ -228,7 +231,7 @@ test('hash year= accepts every supported year; provisional note shows only for 2
 });
 
 test('period breakdown card shows personal deductions (AOV + lijfrente)', async () => {
-  const html = fs.readFileSync(htmlPath, 'utf8');
+  const html = readPage();
   assert.match(html, /data-i18n="periodPersonalLabel"/);
   assert.equal(TRANSLATIONS.en.periodPersonalLabel, 'Personal deductions (AOV, lijfrente)');
   assert.equal(TRANSLATIONS.nl.periodPersonalLabel, 'Persoonlijke aftrekposten (AOV, lijfrente)');
@@ -240,7 +243,7 @@ test('period breakdown card shows personal deductions (AOV + lijfrente)', async 
 });
 
 test('UI text and README quote the 2027 figures', () => {
-  const html = fs.readFileSync(htmlPath, 'utf8');
+  const html = readPage();
   const readme = fs.readFileSync(path.resolve(__dirname, '../README.md'), 'utf8');
   assert.ok(TRANSLATIONS.en.tipZvw.includes('5.02%') && TRANSLATIONS.en.tipZvw.includes('82,543'));
   assert.ok(TRANSLATIONS.nl.tipZvw.includes('5,02%') && TRANSLATIONS.nl.tipZvw.includes('82.543'));
@@ -252,4 +255,57 @@ test('UI text and README quote the 2027 figures', () => {
   assert.ok(html.includes('82,543'));
   assert.match(readme, /\| Parameter \|[^\n]*2027/);
   assert.match(readme, /Tariefsaanpassing:\*\*[^\n]*startersaftrek/);
+});
+
+// ---------------------------------------------------------------------------
+// Task 3: the calculator is rendered per language at /en/ and /nl/.
+// ---------------------------------------------------------------------------
+
+test('page language (<html lang>) beats hash and localStorage; hash lang= is rewritten', async () => {
+  const app = await bootApp('#lang=en&year=2026&rate=85', { pageLang: 'nl', storedLang: 'en' });
+  assert.match(app.location.hash, /lang=nl/);
+  assert.match(app.location.hash, /rate=85/);
+  assert.equal(app.el('activeYearBadge').innerText, 'Belastingjaar 2026');
+  // without a page language the old order still works (hash beats localStorage)
+  const legacy = await bootApp('#lang=nl', { storedLang: 'en' });
+  assert.match(legacy.location.hash, /lang=nl/);
+});
+
+test('language links are <a> elements that keep the current hash', async () => {
+  const html = readPage();
+  assert.match(html, /<a [^>]*id="langEN"[^>]*href="/);
+  assert.match(html, /<a [^>]*id="langNL"[^>]*href="/);
+  const app = await bootApp('#year=2025&rate=99', { pageLang: 'en' });
+  const en = app.el('langEN');
+  const nl = app.el('langNL');
+  const enBase = en.attrs.href.split('#')[0];
+  const nlBase = nl.attrs.href.split('#')[0];
+  assert.ok(nl.href.startsWith(nlBase + '#'), `NL link ${nl.href} keeps its page path`);
+  assert.match(nl.href, /lang=nl/);
+  assert.match(nl.href, /year=2025/);
+  assert.match(nl.href, /rate=99/);
+  assert.ok(en.href.startsWith(enBase + '#'));
+  assert.match(en.href, /lang=en/);
+  app.el('taxYear2027').click();
+  assert.match(nl.href, /year=2027/, 'link follows later changes');
+});
+
+test('reset uses the default year at reset time, not at load time', async (t) => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: new Date(2027, 3, 30).getTime() });
+  const app = await bootApp('', { pageLang: 'en' });
+  assert.deepEqual(activeYears(app), [2026]);
+  t.mock.timers.setTime(new Date(2027, 4, 2).getTime());
+  app.el('btnReset').click();
+  assert.deepEqual(activeYears(app), [2027]);
+});
+
+test('footer disclaimer does not call 2027 figures Belastingdienst rules; provisional note names the arbeidskorting', () => {
+  for (const lang of ['en', 'nl']) {
+    const text = TRANSLATIONS[lang].footerDisclaimer;
+    assert.match(text, /Belastingplan 2027/);
+    assert.match(text, /Staatscourant/);
+    assert.ok(!/Belastingdienst[^.]*2027/.test(text), `${lang}: 2027 must not be tied to Belastingdienst rules`);
+    assert.match(TRANSLATIONS[lang].provisionalNote, /arbeidskorting/i);
+    assert.match(TRANSLATIONS[lang].provisionalNote, /2026/);
+  }
 });

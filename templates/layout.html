@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="%%LANG%%" class="h-full bg-slate-50">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>%%TITLE%%</title>
+    <meta name="description" content="%%DESCRIPTION%%">
+%%HEAD%%
+    <link rel="icon" type="image/svg+xml" href="{{base}}/favicon.svg">
+    <!-- Tailwind CSS modern browser compiler -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 14px; }
+        h1 { font-size: 28px; }
+        h2 { font-size: 20px; }
+        h3 { font-size: 16px; }
+        .font-mono-num { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+        
+        /* Ensure side-by-side grid on all screens >= 768px (MacBook 13", tablets landscape, desktop) */
+        @media (min-width: 768px) {
+            .main-grid {
+                display: grid !important;
+                grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
+                column-gap: 1.5rem !important;
+                row-gap: 1.25rem !important;
+            }
+            .left-card {
+                grid-column: span 5 / span 5 !important;
+                position: sticky !important;
+                top: 1rem !important;
+            }
+            .right-card {
+                grid-column: span 7 / span 7 !important;
+            }
+        }
+
+        .tab-btn.active {
+            background-color: #0f172a;
+            color: #ffffff;
+            box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.08);
+        }
+        .year-btn.active, .lang-btn.active {
+            background-color: #0f172a;
+            color: #ffffff;
+        }
+
+        /* Instant Rich Tooltip Styling */
+        .tip-container {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+        }
+        .tip-box {
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            margin-bottom: 0.5rem;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            z-index: 100;
+            width: 17rem;
+            pointer-events: none;
+        }
+        .tip-container:hover .tip-box,
+        .tip-container:focus-within .tip-box {
+            display: flex;
+            animation: tipFadeIn 0.15s ease-out;
+        }
+        @keyframes tipFadeIn {
+            from { opacity: 0; transform: translate(-50%, 4px); }
+            to { opacity: 1; transform: translate(-50%, 0); }
+        }
+        .tip-bubble {
+            background-color: rgba(15, 23, 42, 0.96);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            color: #f8fafc;
+            font-size: 0.75rem;
+            font-weight: 400;
+            padding: 0.625rem 0.75rem;
+            border-radius: 0.75rem;
+            border: 1px solid rgba(51, 65, 85, 0.8);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3);
+            line-height: 1.45;
+            text-align: center;
+        }
+
+        /* Guide and page text (no typography plugin on the Tailwind CDN build) */
+        .prose { font-size: 16px; line-height: 1.7; color: #1e293b; max-width: 72ch; }
+        .prose h2 { font-size: 22px; font-weight: 700; margin: 2rem 0 0.75rem; color: #0f172a; }
+        .prose h3 { font-size: 18px; font-weight: 600; margin: 1.5rem 0 0.5rem; color: #0f172a; }
+        .prose p, .prose ul, .prose ol, .prose table { margin: 0 0 1rem; }
+        .prose ul { list-style: disc; padding-left: 1.5rem; }
+        .prose ol { list-style: decimal; padding-left: 1.5rem; }
+        .prose li { margin: 0.25rem 0; }
+        .prose a { color: #2563eb; text-decoration: underline; }
+        .prose a:hover { color: #1e40af; }
+        .prose table { border-collapse: collapse; width: 100%; font-size: 14px; }
+        .prose th, .prose td { border: 1px solid #e2e8f0; padding: 0.4rem 0.6rem; text-align: left; }
+        .prose th { background: #f1f5f9; }
+    </style>
+</head>
+<body class="min-h-full text-slate-800 antialiased px-3 py-3 sm:px-6 sm:py-4 flex flex-col justify-between">
+    <div class="max-w-6xl mx-auto w-full">
+        <!-- Site bar: site name, navigation, language switch -->
+        <nav class="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold" aria-label="%%NAV_LABEL%%">
+            <div class="flex flex-wrap items-center gap-3">
+                <a href="%%HOME_URL%%" class="text-sm font-extrabold text-slate-900 hover:text-blue-700">🇳🇱 %%SITE_NAME%%</a>
+%%NAV%%
+            </div>
+            <div class="bg-slate-200/80 p-0.5 rounded-lg flex items-center shadow-inner">
+                <a id="langEN" href="%%HREF_EN%%" hreflang="en" lang="en" class="lang-btn %%CLASS_EN%% px-2.5 py-1 rounded-md transition-all hover:text-slate-900">🇬🇧 EN</a>
+                <a id="langNL" href="%%HREF_NL%%" hreflang="nl" lang="nl" class="lang-btn %%CLASS_NL%% px-2.5 py-1 rounded-md transition-all hover:text-slate-900">🇳🇱 NL</a>
+            </div>
+        </nav>
+
+%%CONTENT%%
+
+        <footer class="mt-6 pt-3 border-t border-slate-200 text-xs text-slate-500 space-y-2 text-center sm:text-left">
+            <p data-i18n="footerDisclaimer" class="text-xs leading-relaxed">%%FOOTER_DISCLAIMER%%</p>
+            <div class="flex flex-wrap justify-center sm:justify-start items-center gap-3">
+%%FOOTER_LINKS%%
+%%CONTACT%%
+            </div>
+        </footer>
+    </div>
+%%SCRIPTS%%
+</body>
+</html>
