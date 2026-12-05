@@ -112,6 +112,15 @@ for (const lang of LANGUAGES) {
       assert.ok(meta.lastChecked, `${fragment.file}: guide needs lastChecked`);
       assert.ok(plainText(body).split(/\s+/).filter(Boolean).length >= 700, `${fragment.file}: guide needs at least 700 words`);
       const links = hrefs(body);
+      for (const href of links) {
+        try {
+          const url = new URL(href);
+          const isOfficial = SITE.officialDomains.some(domain => url.hostname === domain || url.hostname.endsWith(`.${domain}`));
+          assert.ok(!isOfficial || !url.search, `${fragment.file}: official link must not have a query string`);
+        } catch {
+          // Relative calculator links are checked separately below.
+        }
+      }
       assert.ok(links.some(href => {
         try {
           const hostname = new URL(href).hostname;
