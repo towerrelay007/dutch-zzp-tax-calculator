@@ -13,6 +13,7 @@ import { CALCULATOR_DEFAULTS } from '../js/defaults.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const FIXTURES = 'tests/fixtures/content';
+const PARTNERS = path.join(ROOT, 'tests/fixtures/partners.json');
 const SITE = JSON.parse(fs.readFileSync(path.join(ROOT, 'site.json'), 'utf8'));
 const BASE_URL = SITE.baseUrl.replace(/\/$/, '');
 const BASE_PATH = new URL(BASE_URL).pathname.replace(/\/$/, '');
@@ -32,6 +33,7 @@ function tempRoot(siteOverrides) {
   fs.cpSync(path.join(ROOT, 'templates'), path.join(root, 'templates'), { recursive: true });
   fs.cpSync(path.join(ROOT, 'js'), path.join(root, 'js'), { recursive: true });
   fs.copyFileSync(path.join(ROOT, 'favicon.svg'), path.join(root, 'favicon.svg'));
+  fs.copyFileSync(path.join(ROOT, 'partners.json'), path.join(root, 'partners.json'));
   return root;
 }
 
@@ -54,7 +56,7 @@ let fixtureBuild;
 async function fixtureSite() {
   if (!fixtureBuild) {
     const outDir = tmp('dist');
-    fixtureBuild = build({ root: ROOT, contentDir: FIXTURES, outDir, now: NOW }).then(result => ({ outDir, result }));
+    fixtureBuild = build({ root: ROOT, contentDir: FIXTURES, partnersFile: PARTNERS, outDir, now: NOW }).then(result => ({ outDir, result }));
   }
   return fixtureBuild;
 }
@@ -163,7 +165,7 @@ test('SEO tags on every indexable page', async () => {
     assert.match(html, /<meta property="og:title" content="[^"]+">/, `${file}: og:title`);
     assert.match(html, /<meta name="twitter:card" content="summary">/, `${file}: twitter:card`);
   }
-  assert.equal(indexable, 6);
+  assert.equal(indexable, 8);
 });
 
 test('JSON-LD types per page kind', async () => {
@@ -290,7 +292,7 @@ test('CNAME only for custom domains', async () => {
   assert.ok(!fs.existsSync(path.join(gh.outDir, 'CNAME')), 'no CNAME for github.io');
   const root = tempRoot({ baseUrl: 'https://zzphelder.nl' });
   const outDir = tmp('dist');
-  await build({ root, contentDir: path.join(ROOT, FIXTURES), outDir, now: NOW });
+  await build({ root, contentDir: path.join(ROOT, FIXTURES), partnersFile: PARTNERS, outDir, now: NOW });
   assert.equal(read(outDir, 'CNAME').trim(), 'zzphelder.nl');
   const html = read(outDir, 'en/index.html');
   assert.match(html, /<link rel="canonical" href="https:\/\/zzphelder\.nl\/en\/">/);
@@ -305,7 +307,7 @@ test('contact email omitted when empty, shown when set', async () => {
 
   const root = tempRoot({ contactEmail: 'ads@example.nl' });
   const outDir = tmp('dist');
-  const { warnings } = await build({ root, contentDir: path.join(ROOT, FIXTURES), outDir, now: NOW });
+  const { warnings } = await build({ root, contentDir: path.join(ROOT, FIXTURES), partnersFile: PARTNERS, outDir, now: NOW });
   assert.ok(!warnings.some(w => /contactEmail/.test(w)));
   for (const file of ['en/index.html', 'nl/index.html', 'en/guides/sample-guide/index.html']) {
     assert.ok(/<footer[\s\S]*mailto:ads@example\.nl[\s\S]*<\/footer>/.test(read(outDir, file)), `${file}: footer contact`);
@@ -375,4 +377,319 @@ test('guide pages show last-checked date, related guides and a calculator call-t
   assert.ok(en.includes(`href="${BASE_PATH}/en/#rate=85&amp;hours=1400"`), 'fragment {{base}} link replaced');
   assert.ok(/<a [^>]*href="\/dutch-zzp-tax-calculator\/en\/"[^>]*>[^<]*calculator/i.test(en), 'calculator call-to-action');
   assert.match(en, new RegExp(`<a [^>]*id="langNL"[^>]*href="${BASE_PATH}/nl/gidsen/voorbeeld-gids/"`), 'language switch to the pair');
+});
+
+// ---------------------------------------------------------------------------
+// Task 4: partner (affiliate) system.
+// ---------------------------------------------------------------------------
+
+const fixturePartners = () => JSON.parse(fs.readFileSync(PARTNERS, 'utf8'));
+const partner = id => fixturePartners().find(p => p.id === id);
+
+function partnersFileWith(list) {
+  const file = path.join(tmp('partners'), 'partners.json');
+  fs.writeFileSync(file, typeof list === 'string' ? list : JSON.stringify(list));
+  return file;
+}
+
+/** All partner links on a page: { id, href, rel, target }. */
+function partnerLinks(html) {
+  return [...html.matchAll(/<a\b[^>]*\sdata-partner="([^"]+)"[^>]*>/g)].map(([tag, id]) => {
+    const attr = name => { const m = new RegExp(`\\s${name}="([^"]*)"`).exec(tag); return m ? decode(m[1]) : null; };
+    return { id, href: attr('href'), rel: attr('rel'), target: attr('target') };
+  });
+}
+const allHrefs = dir => htmlFiles(dir).flatMap(f => [...read(dir, f).matchAll(/href="([^"]*)"/g)].map(m => decode(m[1])));
+const disclosures = html => [...html.matchAll(/<p class="partner-disclosure[^"]*">([\s\S]*?)<\/p>/g)].map(m => decode(m[1]));
+
+async function buildBankPage(body, partnersFile = PARTNERS) {
+  const outDir = tmp('dist');
+  await build({ root: ROOT, contentDir: contentDir(guidePair(body, body)), partnersFile, outDir, now: NOW });
+  return { en: read(outDir, 'en/guides/guide-a/index.html'), nl: read(outDir, 'nl/gidsen/gids-a/index.html') };
+}
+
+const BANK_PAGES = ['en/sample-banks/index.html', 'nl/voorbeeldbanken/index.html'];
+
+test('sponsored only for affiliate urls', async () => {
+  const { outDir } = await fixtureSite();
+  for (const file of BANK_PAGES) {
+    const links = partnerLinks(read(outDir, file));
+    const alpha = links.filter(l => l.id === 'alpha');
+    const beta = links.filter(l => l.id === 'beta');
+    assert.equal(alpha.length, 2, `${file}: alpha card and table row`);
+    assert.equal(beta.length, 2, `${file}: beta card and table row`);
+    for (const l of alpha) assert.deepEqual(l, { id: 'alpha', href: partner('alpha').url, rel: 'sponsored noopener', target: '_blank' });
+    for (const l of beta) assert.deepEqual(l, { id: 'beta', href: partner('beta').fallbackUrl, rel: 'noopener', target: '_blank' });
+    // disclosureType "none" behaves like an empty url
+    const delta = links.filter(x => x.id === 'delta');
+    assert.equal(delta.length, 1);
+    assert.equal(delta[0].href, partner('delta').fallbackUrl);
+    assert.equal(delta[0].rel, 'noopener');
+  }
+});
+
+test('sponsored links carry a visible label, fallback links do not', async () => {
+  const { outDir } = await fixtureSite();
+  const html = read(outDir, 'en/sample-banks/index.html');
+  const after = id => [...html.matchAll(new RegExp(`<a\\b[^>]*data-partner="${id}"[^>]*>[^<]*</a>( <span class="partner-label[^"]*">[^<]*</span>)?`, 'g'))];
+  assert.ok(after('alpha').length === 2 && after('alpha').every(m => /affiliate link/.test(m[1] || '')), 'alpha labelled');
+  assert.ok(after('beta').length === 2 && after('beta').every(m => !m[1]), 'beta not labelled');
+  assert.ok(after('delta').every(m => !m[1]), 'delta not labelled');
+});
+
+test('changing url changes every link', async () => {
+  const oldUrl = partner('alpha').url;
+  const newUrl = 'https://track.example.com/alpha-new';
+  const first = await fixtureSite();
+  const outDir = tmp('dist');
+  const changed = fixturePartners().map(p => p.id === 'alpha' ? { ...p, url: newUrl } : p);
+  await build({ root: ROOT, contentDir: FIXTURES, partnersFile: partnersFileWith(changed), outDir, now: NOW });
+  const before = allHrefs(first.outDir);
+  const after = allHrefs(outDir);
+  const count = (list, url) => list.filter(h => h === url).length;
+  assert.equal(count(before, oldUrl), 4, 'card + table on both language pages');
+  assert.equal(count(after, oldUrl), 0, 'no link keeps the old url');
+  assert.equal(count(after, newUrl), count(before, oldUrl));
+});
+
+test('inactive partner appears nowhere', async () => {
+  const { outDir } = await fixtureSite();
+  const gamma = partner('gamma');
+  const files = [...htmlFiles(outDir), 'sitemap.xml', 'robots.txt'];
+  for (const file of files) {
+    const text = read(outDir, file);
+    for (const needle of ['Gamma', 'gamma', gamma.url, gamma.fallbackUrl]) {
+      assert.ok(!text.includes(needle), `${file}: must not contain ${needle}`);
+    }
+  }
+  assert.ok(read(outDir, BANK_PAGES[0]).includes('Beta Bank'), 'the active partners are there');
+});
+
+test('disclosure names paid brands only', async () => {
+  const { outDir } = await fixtureSite();
+  const en = read(outDir, 'en/sample-banks/index.html');
+  const nl = read(outDir, 'nl/voorbeeldbanken/index.html');
+  assert.deepEqual(disclosures(en), ['We earn a commission from Alpha Bank and Epsilon Bank if you open an account via these links. It does not change our ranking criteria.']);
+  assert.deepEqual(disclosures(nl), ['Wij ontvangen commissie van Alpha Bank en Epsilon Bank als je via deze links een rekening opent. Dit verandert niets aan onze criteria voor de volgorde.']);
+  assert.ok(en.indexOf('class="partner-disclosure') < en.indexOf('data-partner-block='), 'disclosure comes before the first partner block');
+  assert.ok(en.indexOf('class="partner-disclosure') > en.indexOf('Intro text.'), 'disclosure is next to the block, not at the top of the body');
+
+  // Only partners on that page are named.
+  const one = await buildBankPage('<!-- partners:cards ids="alpha,beta" -->');
+  assert.equal(disclosures(one.en).length, 1);
+  assert.ok(disclosures(one.en)[0].includes('from Alpha Bank if'));
+  assert.ok(!/Beta|Epsilon/.test(disclosures(one.en)[0]));
+
+  // No paid partner on the page: no disclosure line.
+  const none = await buildBankPage('<!-- partners:cards ids="beta,delta,gamma" -->');
+  assert.deepEqual(disclosures(none.en), []);
+  assert.deepEqual(disclosures(none.nl), []);
+  assert.equal(partnerLinks(none.en).length, 2);
+
+  // A referral partner is not called commission only.
+  const referral = fixturePartners().map(p => p.id === 'alpha' ? { ...p, disclosureType: 'referral' } : p);
+  const ref = await buildBankPage('<!-- partners:cards ids="alpha" -->', partnersFileWith(referral));
+  assert.match(disclosures(ref.en)[0], /commission or referral bonus from Alpha Bank/);
+  assert.match(ref.en, />\(referral link\)</);
+
+  // Pages without markers get no disclosure line.
+  assert.deepEqual(disclosures(read(outDir, 'en/guides/sample-guide/index.html')), []);
+});
+
+test('unknown id in marker fails the build', async () => {
+  for (const [body, message] of [
+    ['<!-- partners:cards ids="alpha,nobank" -->', /unknown partner id "nobank"/],
+    ['<!-- partners:cards -->', /bad partner marker/],
+    ['<!-- partners:cards ids="" -->', /bad partner marker/],
+    ['<!-- partners:tabel -->', /bad partner marker/],
+    ['<!-- partner:table -->', /bad partner marker/]
+  ]) {
+    await assert.rejects(buildBankPage(body), message, body);
+  }
+});
+
+test('table sorted by priority', async () => {
+  const { outDir } = await fixtureSite();
+  for (const file of BANK_PAGES) {
+    const html = read(outDir, file);
+    assert.deepEqual([...html.matchAll(/data-partner-row="([^"]+)"/g)].map(m => m[1]), ['beta', 'alpha', 'delta', 'epsilon'], file);
+    // cards follow priority too, not the order in the marker
+    assert.deepEqual([...html.matchAll(/data-partner-card="([^"]+)"/g)].map(m => m[1]), ['beta', 'alpha'], file);
+  }
+});
+
+test('card and table text is in the page language', async () => {
+  const { outDir } = await fixtureSite();
+  const en = read(outDir, 'en/sample-banks/index.html');
+  const nl = read(outDir, 'nl/voorbeeldbanken/index.html');
+  const head = html => [...html.matchAll(/<th scope="col">([^<]*)<\/th>/g)].map(m => decode(m[1]));
+  assert.deepEqual(head(en), ['Name', 'Monthly fee from', 'Free plan', 'English app', 'Best for']);
+  assert.deepEqual(head(nl), ['Naam', 'Maandkosten vanaf', 'Gratis pakket', 'Engelstalige app', 'Het beste voor']);
+  assert.ok(en.includes('€7.99'), 'cents are kept');
+  assert.ok(nl.includes(new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR' }).format(7.99)));
+  assert.ok(en.includes('Alpha feature &lt;one&gt; &amp; two'), 'partner text is escaped');
+  assert.ok(en.includes('Alpha best for') && !en.includes('Alpha het beste voor'));
+  assert.ok(nl.includes('Alpha functie') && !nl.includes('Alpha feature'));
+  assert.ok(en.includes('5 December 2026') && nl.includes('5 december 2026'), 'the check date is shown');
+});
+
+test('invalid partners.json fails the build and keeps the old output', async () => {
+  const change = (id, patch) => fixturePartners().map(p => p.id === id ? { ...p, ...patch } : p);
+  const outDir = tmp('dist');
+  fs.writeFileSync(path.join(outDir, 'keep.txt'), 'x');
+  const cases = [
+    ['not json', /bad JSON/],
+    [{}, /must be a JSON array/],
+    [change('alpha', { priority: 1 }), /duplicate priority 1/],
+    [change('alpha', { id: 'beta' }), /duplicate id "beta"/],
+    [change('alpha', { url: 'javascript:alert(1)' }), /url must be "" or an https URL/],
+    [change('alpha', { fallbackUrl: '' }), /fallbackUrl must be an https URL/],
+    [change('alpha', { disclosureType: 'paid' }), /disclosureType/],
+    [change('alpha', { checkedAt: '2026-02-30' }), /checkedAt must be a real date/],
+    [change('alpha', { monthlyFeeFrom: '0' }), /monthlyFeeFrom/],
+    [change('alpha', { bestFor: { en: 'x' } }), /bestFor\.nl/],
+    [change('alpha', { features: { en: ['x'], nl: [] } }), /features\.nl/],
+    [change('alpha', { active: 'yes' }), /active must be true or false/]
+  ];
+  for (const [list, message] of cases) {
+    await assert.rejects(build({ root: ROOT, contentDir: FIXTURES, partnersFile: partnersFileWith(list), outDir, now: NOW }), message);
+  }
+  await assert.rejects(build({ root: ROOT, contentDir: FIXTURES, partnersFile: 'nope.json', outDir, now: NOW }), /nope\.json: file not found/);
+  assert.ok(fs.existsSync(path.join(outDir, 'keep.txt')), 'a failed build does not remove the output');
+});
+
+test('real partners.json is valid', async () => {
+  const list = JSON.parse(read(ROOT, 'partners.json'));
+  assert.deepEqual(list.map(p => p.id).sort(), ['bunq', 'finom', 'qonto', 'revolut', 'wise']);
+  const fields = ['id', 'name', 'url', 'fallbackUrl', 'active', 'priority', 'monthlyFeeFrom', 'freePlan', 'englishApp',
+    'features', 'bestFor', 'disclosureType', 'sourceUrl', 'checkedAt'];
+  for (const p of list) {
+    assert.deepEqual(Object.keys(p).sort(), [...fields].sort(), p.id);
+    assert.equal(p.url, '', `${p.id}: the owner pastes approved links later`);
+    assert.match(p.fallbackUrl, /^https:\/\//);
+    assert.match(p.sourceUrl, /^https:\/\//);
+    assert.equal(p.checkedAt, '2026-12-05');
+    assert.equal(typeof p.monthlyFeeFrom, 'number');
+    assert.equal(typeof p.freePlan, 'boolean');
+    assert.equal(typeof p.englishApp, 'boolean');
+    assert.ok(['affiliate', 'referral', 'none'].includes(p.disclosureType));
+    for (const lang of ['en', 'nl']) {
+      assert.ok(p.features[lang].length > 0 && p.features[lang].every(f => f.trim()), `${p.id} features ${lang}`);
+      assert.ok(p.bestFor[lang].trim(), `${p.id} bestFor ${lang}`);
+    }
+  }
+  assert.equal(new Set(list.map(p => p.priority)).size, list.length, 'priorities are unique');
+  // Payment fees of the free plans are on the card, so "free" does not mislead.
+  const features = id => list.find(p => p.id === id).features;
+  assert.ok(features('bunq').en.some(f => f.includes('€0.13')) && features('bunq').nl.some(f => f.includes('€0,13')));
+  assert.ok(features('finom').en.some(f => f.includes('0.3%')) && features('finom').nl.some(f => f.includes('0,3%')));
+  assert.deepEqual([...list].sort((a, b) => a.priority - b.priority).map(p => p.id), ['qonto', 'bunq', 'finom', 'wise', 'revolut']);
+  // The build accepts the real file; with every url empty there is no sponsored link and no disclosure.
+  const outDir = tmp('dist');
+  const body = '<!-- partners:cards ids="bunq,finom,qonto,wise,revolut" -->\n<!-- partners:table -->';
+  await build({ root: ROOT, contentDir: contentDir(guidePair(body, body)), outDir, now: NOW });
+  for (const file of ['en/guides/guide-a/index.html', 'nl/gidsen/gids-a/index.html']) {
+    const html = read(outDir, file);
+    assert.equal(partnerLinks(html).length, 10, file);
+    assert.ok(partnerLinks(html).every(l => l.rel === 'noopener'), file);
+    assert.ok(!/sponsored/.test(html), file);
+    assert.deepEqual(disclosures(html), []);
+  }
+  assert.match(read(ROOT, 'README.md'), /^## .*Partners/m);
+});
+
+// ---------------------------------------------------------------------------
+// Deferred findings from the Task 3 review.
+// ---------------------------------------------------------------------------
+
+test('calc placeholder: rev= without mode=annual fails the build', async () => {
+  for (const body of ['{{calc year=2026 rev=60000 field=netAnnual}}', '{{calc year=2026 mode=hourly rev=60000 field=netAnnual}}']) {
+    await assert.rejects(
+      build({ root: ROOT, contentDir: contentDir(guidePair(`<p>${body}</p>`)), outDir: tmp('dist'), now: NOW }),
+      /rev= needs mode=annual/, body);
+  }
+  const { en } = await buildBankPage('<p id="n">{{calc year=2026 mode=annual rev=60000 field=grossRevenue}}</p>');
+  assert.equal(textOf(en, /<p id="n">([^<]*)<\/p>/), '€60,000');
+});
+
+test('lastChecked must be a real calendar date', async () => {
+  for (const date of ['2026-13-45', '2026-02-30', '2027-02-29']) {
+    const pair = guidePair('<p>x</p>');
+    pair['en/a.html'] = pair['en/a.html'].replace('2026-12-05', date);
+    await assert.rejects(build({ root: ROOT, contentDir: contentDir(pair), outDir: tmp('dist'), now: NOW }),
+      /lastChecked must be a real date/, date);
+  }
+  const leap = guidePair('<p>x</p>');
+  leap['en/a.html'] = leap['en/a.html'].replace('2026-12-05', '2028-02-29');
+  await build({ root: ROOT, contentDir: contentDir(leap), outDir: tmp('dist'), now: NOW });
+});
+
+test('build refuses an outDir that would delete source', async () => {
+  const guarded = ['content', 'tests', '.git', 'js', 'templates'];
+  // A throwaway root: if the guard fails, only temp files are lost.
+  for (const outDir of ['.', 'js', 'content', 'templates', 'tests', '.git', 'js/sub', 'tests/fixtures', 'link-to-js', 'drafts']) {
+    const root = tempRoot({});
+    for (const dir of ['content', 'tests', '.git', 'drafts']) fs.mkdirSync(path.join(root, dir));
+    fs.symlinkSync(path.join(root, 'js'), path.join(root, 'link-to-js'));
+    for (const dir of guarded) fs.writeFileSync(path.join(root, dir, 'keep.txt'), 'x');
+    const contentDirOption = outDir === 'drafts' ? 'drafts/content' : 'content';
+    await assert.rejects(build({ root, contentDir: contentDirOption, outDir, now: NOW }), /refusing to use .* as output directory/, outDir);
+    for (const dir of guarded) assert.ok(fs.existsSync(path.join(root, dir, 'keep.txt')), `${outDir}: ${dir} is untouched`);
+  }
+  const root = tempRoot({});
+  await build({ root, outDir: 'dist', now: NOW });
+  assert.ok(fs.existsSync(path.join(root, 'dist/en/index.html')));
+});
+
+test('calculator template has no UI text without a translation key', () => {
+  const html = read(ROOT, 'templates/calculator.html').replace(/<!--[\s\S]*?-->/g, '').replace(/<script\b[\s\S]*?<\/script>/g, '');
+  const stack = [];
+  const loose = [];
+  for (const token of html.split(/(<[^>]+>)/)) {
+    const m = /^<(\/?)([a-zA-Z0-9]+)([\s\S]*?)(\/?)>$/.exec(token);
+    if (m) {
+      const [, close, name, attrs, selfClosing] = m;
+      if (close) { while (stack.length && stack.pop().name !== name); continue; }
+      for (const attr of ['title', 'aria-label', 'placeholder', 'alt']) {
+        if (new RegExp(`\\s${attr}="`).test(attrs) && !new RegExp(`\\sdata-i18n-${attr}="`).test(attrs)) loose.push(`${name} ${attr}`);
+      }
+      if (!selfClosing && !['input', 'br', 'img', 'hr'].includes(name)) stack.push({ name, keyed: /\sdata-i18n="/.test(attrs) });
+    } else if (/[A-Za-z]{2,}/.test(token) && !stack.some(s => s.keyed)) loose.push(token.trim());
+  }
+  assert.deepEqual(loose, []);
+});
+
+test('/nl/ calculator HTML has no English UI text, attributes included', async () => {
+  const { outDir } = await fixtureSite();
+  const nl = read(outDir, 'nl/index.html').replace(/<script\b[\s\S]*?<\/script>/g, '').replace(/<style\b[\s\S]*?<\/style>/g, '').replace(/<!--[\s\S]*?-->/g, '');
+  const main = nl.slice(nl.indexOf('</nav>'), nl.indexOf('<footer'));
+  const texts = [
+    ...main.split(/<[^>]+>/),
+    ...[...main.matchAll(/\s(?:title|aria-label|placeholder|alt)="([^"]*)"/g)].map(m => m[1])
+  ].map(t => decode(t).trim()).filter(Boolean);
+  const english = ['Presets', 'Tax Year', 'Tax Rate', 'Net Margin', 'Explanation', 'Reset all fields', 'Netherlands',
+    'Net Income', 'Taxes', 'Operating Expenses', 'Link copied', 'hrs/wk', 'Healthcare', 'Personal Deductions', 'Taxable Income'];
+  for (const text of texts) {
+    for (const word of english) assert.ok(!text.includes(word), `English "${word}" in /nl/: ${text}`);
+  }
+  assert.ok(texts.includes(TRANSLATIONS.nl.presetsLabel));
+  assert.ok(nl.includes(`aria-label="${TRANSLATIONS.nl.ariaAov}"`));
+  assert.match(nl, new RegExp(`id="btnReset"[^>]*title="${TRANSLATIONS.nl.resetTitle}"`));
+});
+
+test('a hand-typed link to a partner fails the build, also for an inactive partner', async () => {
+  // bunq is in the real partners.json; gamma is the inactive fixture partner.
+  for (const [href, id, partnersFile] of [
+    ['https://www.bunq.com/nl-nl/business', 'bunq', 'partners.json'],
+    ['https://bunq.com/en-nl', 'bunq', 'partners.json'],
+    ['//help.bunq.com/en/articles/x', 'bunq', 'partners.json'],
+    ['https://gamma.example.com/business', 'gamma', PARTNERS],
+    ['HTTPS://WWW.Gamma.Example.com/other', 'gamma', PARTNERS]
+  ]) {
+    for (const body of [`<p><a href="${href}">x</a></p>`, `<p><a href='${href}'>x</a></p>`]) {
+      await assert.rejects(buildBankPage(body, partnersFile), new RegExp(`link to partner "${id}".*use a partners marker`), body);
+    }
+  }
+  // Other sites stay allowed, also when the host only ends in the same letters.
+  await buildBankPage('<p><a href="https://www.belastingdienst.nl/">a</a> <a href="https://notbunq.com/">b</a> <a href="mailto:a@bunq.com">c</a></p>', 'partners.json');
 });

@@ -302,7 +302,7 @@ test('language switch keeps the automatic urencriterium (uc only travels after a
   nl.el('billableHours').value = '800';
   nl.el('billableHours').fire('input');
   assert.equal(nl.el('urencriterium').checked, false, 'auto urencriterium still follows the hours');
-  assert.match(nl.location.hash, /uc=0/);
+  assert.doesNotMatch(nl.location.hash, /[#&]uc=/);
 
   // After a manual change the choice travels with the link.
   en.el('urencriterium').checked = false;
@@ -332,4 +332,34 @@ test('footer disclaimer does not call 2027 figures Belastingdienst rules; provis
     assert.match(TRANSLATIONS[lang].provisionalNote, /arbeidskorting/i);
     assert.match(TRANSLATIONS[lang].provisionalNote, /2026/);
   }
+});
+
+// ---------------------------------------------------------------------------
+// Task 4: deferred findings.
+// ---------------------------------------------------------------------------
+
+test('hash holds uc only after a manual change, so a reload keeps the automatic urencriterium', async () => {
+  const app = await bootApp('', { pageLang: 'en' });
+  assert.doesNotMatch(app.location.hash, /[#&]uc=/);
+
+  // Reload (or open a shared link) of the untouched calculator.
+  const reloaded = await bootApp(app.location.hash, { pageLang: 'en' });
+  reloaded.el('billableHours').value = '800';
+  reloaded.el('billableHours').fire('input');
+  assert.equal(reloaded.el('urencriterium').checked, false, 'still automatic after a reload');
+
+  // A manual choice is written and survives a reload.
+  reloaded.el('urencriterium').checked = true;
+  reloaded.el('urencriterium').fire('change');
+  assert.match(reloaded.location.hash, /[#&]uc=1/);
+  const again = await bootApp(reloaded.location.hash, { pageLang: 'en' });
+  assert.equal(again.el('urencriterium').checked, true, 'manual choice is kept at 800 hours');
+  assert.match(again.location.hash, /[#&]uc=1/);
+});
+
+test('Zvw tooltip title is in the app language', async () => {
+  const en = await bootApp('#year=2026', { pageLang: 'en' });
+  assert.equal(en.el('zvwTooltip').title, 'Applied up to €79.409 cap. Max contribution: €3.851');
+  const nl = await bootApp('#year=2026', { pageLang: 'nl' });
+  assert.equal(nl.el('zvwTooltip').title, 'Geldt tot een grondslag van €79.409. Maximale bijdrage: €3.851');
 });

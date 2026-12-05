@@ -48,6 +48,45 @@ Sources: Belastingdienst, Belastingplan 2027 (Kamerstukken 37022) and Staatscour
 
 ---
 
+## 🤝 Partners
+
+`partners.json` drives every bank card and comparison table. Fragments place them with markers:
+
+```html
+<!-- partners:cards ids="bunq,finom" -->
+<!-- partners:table -->
+```
+
+### Ranking criteria
+Partners are ordered by `priority` (lowest first, each number used once). We set it by what matters to the reader, **never by what a bank pays**:
+
+1. **Cost:** the monthly fee of the cheapest plan, one-time fees you cannot avoid, then payment fees for our reference use: about 10 transfers and more than €2,500 sent out per month (a freelancer who pays themselves). Example at 10 transfers and €5,000 sent: Qonto €1.00 (excl. VAT), bunq €1.30, Finom €7.50.
+2. **Free plan:** an account you can use with no fee at all.
+3. **English app:** the app is available in English.
+4. **Features for a ZZP'er:** accounts, IBAN, cards, included payments, invoicing, deposit protection and whether an eenmanszaak is clearly accepted.
+
+Current order (checked 2026-12-05):
+
+| Priority | Partner | Why here |
+| :--- | :--- | :--- |
+| 1 | Qonto | No monthly fee, 5 transfers included then €0.20, Dutch IBAN and invoicing |
+| 2 | bunq | No monthly fee, but €0.13 per instant transfer from the first one; 3 accounts, Dutch deposit guarantee |
+| 3 | Finom | No monthly fee and free up to €2,500 sent a month, then 0.3% (max €150 per transfer) |
+| 4 | Wise Business | No monthly fee, but a one-time €60 fee; not a bank |
+| 5 | Revolut Business | €10 a month, no free plan |
+
+### Fields
+- `url`: your approved affiliate or referral link. Empty until a program approves you.
+- `fallbackUrl`: the provider's public business page, used while `url` is empty.
+- `disclosureType`: `affiliate`, `referral` or `none` (`none` always uses `fallbackUrl`).
+- `active`: `false` hides the partner everywhere.
+- `monthlyFeeFrom` (euros), `freePlan`, `englishApp`, `features` and `bestFor` (both `en` and `nl`).
+- `sourceUrl`, `checkedAt`: where and when you checked the data. Update both when you change a value.
+
+A link built from `url` gets `rel="sponsored noopener"`, a visible label, and its page gets one disclosure line that names the paid brands. To add a link: paste it into `url` and rebuild. Do not type bank links into fragments: the build fails on a link to a partner's site, because it would not follow `partners.json`. Use a marker.
+
+---
+
 ## 🚀 Local Development & Testing
 
 The site is built by `build.js` with Node's built-in modules only (no `npm install`).
@@ -55,6 +94,7 @@ The site is built by `build.js` with Node's built-in modules only (no `npm insta
 ### Project layout
 - `site.json`: base URL, site names, contact email, calculator title/description, navigation.
 - `templates/`: `layout.html` (shared head, header, footer), `calculator.html` (calculator body), `redirect.html` (root page).
+- `partners.json`: bank partners and their affiliate links (see [Partners](#-partners)).
 - `content/en/*.html`, `content/nl/*.html`: guide and page fragments. Each starts with `<!--meta {JSON} -->` (see the comment at the top of `build.js`).
 - `js/`: calculator code (tax engine, translations, app).
 

@@ -8,6 +8,7 @@
  *   templates/calculator.html  calculator body; data-i18n text is pre-rendered per language
  *   templates/redirect.html root page: JS redirect to /en/ or /nl/ that keeps the #hash
  *   <contentDir>/{en,nl}/*.html  fragments: `<!--meta {JSON} -->` followed by HTML
+ *   <partnersFile>          bank partners (partners.json), see below
  *
  * Fragment meta: { pairId, slug, type: "guide"|"page", title, description, h1, lastChecked,
  *   related?: [pairId], faq?: [{ q, a }] }. Guides → /en/guides/<slug>/, /nl/gidsen/<slug>/;
@@ -18,6 +19,14 @@
  *   {{calc year=2026 rate=85 … field=netAnnual}}  calculateZZPTax result, € in the page language
  *   {{cfg year=2027 key=zelfstandigenaftrek}}      TAX_CONFIG value (€, or % for rates)
  *   Provisional values get " (provisional)" / " (voorlopig)".
+ *
+ * Partner markers in fragment bodies:
+ *   <!-- partners:cards ids="bunq,finom" -->  cards for these partners
+ *   <!-- partners:table -->                   comparison table of all active partners
+ *   Both sort by priority and leave out inactive partners. A link is paid (rel="sponsored") only
+ *   when url is set and disclosureType is not "none"; otherwise it goes to fallbackUrl. A page
+ *   with paid links gets one disclosure line, before its first partner block.
+ *   A hand-typed link to a partner's site fails the build: only markers follow partners.json.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -37,13 +46,23 @@ const UI = {
     lastChecked: 'Last checked', related: 'Related guides', faq: 'Frequently asked questions',
     ctaTitle: 'Calculate your own numbers', ctaText: 'Enter your rate, hours and costs to see your net income for 2025, 2026 and 2027.',
     ctaLink: 'Open the ZZP tax calculator', contact: 'Contact', breadcrumb: 'Breadcrumb', nav: 'Main navigation',
-    notFoundTitle: 'Page not found', notFoundText: 'This page does not exist (any more).'
+    notFoundTitle: 'Page not found', notFoundText: 'This page does not exist (any more).',
+    name: 'Name', feeFrom: 'Monthly fee from', freePlan: 'Free plan', englishApp: 'English app', bestFor: 'Best for',
+    yes: 'Yes', no: 'No', visit: 'Visit', affiliateLabel: 'affiliate link', referralLabel: 'referral link',
+    checked: 'Checked on', commission: 'commission', commissionOrBonus: 'commission or referral bonus',
+    disclosure: (what, names) => `We earn a ${what} from ${names} if you open an account via these links. It does not change our ranking criteria.`,
+    tableNote: date => `Ordered by our criteria: monthly cost, free plan, English app and features. Prices checked on ${date}; confirm them on the provider's own site.`
   },
   nl: {
     lastChecked: 'Laatst gecontroleerd', related: 'Gerelateerde gidsen', faq: 'Veelgestelde vragen',
     ctaTitle: 'Reken je eigen cijfers uit', ctaText: 'Vul je uurtarief, uren en kosten in en zie je netto inkomen voor 2025, 2026 en 2027.',
     ctaLink: 'Open de zzp-belastingcalculator', contact: 'Contact', breadcrumb: 'Kruimelpad', nav: 'Hoofdnavigatie',
-    notFoundTitle: 'Pagina niet gevonden', notFoundText: 'Deze pagina bestaat niet (meer).'
+    notFoundTitle: 'Pagina niet gevonden', notFoundText: 'Deze pagina bestaat niet (meer).',
+    name: 'Naam', feeFrom: 'Maandkosten vanaf', freePlan: 'Gratis pakket', englishApp: 'Engelstalige app', bestFor: 'Het beste voor',
+    yes: 'Ja', no: 'Nee', visit: 'Bekijk', affiliateLabel: 'affiliatelink', referralLabel: 'doorverwijslink',
+    checked: 'Gecontroleerd op', commission: 'commissie', commissionOrBonus: 'commissie of een doorverwijsbonus',
+    disclosure: (what, names) => `Wij ontvangen ${what} van ${names} als je via deze links een rekening opent. Dit verandert niets aan onze criteria voor de volgorde.`,
+    tableNote: date => `Volgorde volgens onze criteria: maandkosten, gratis pakket, Engelstalige app en functies. Prijzen gecontroleerd op ${date}; controleer ze op de site van de aanbieder.`
   }
 };
 
@@ -52,6 +71,10 @@ const CALC_PARAMS = {
   year: 'year', rate: 'number', hours: 'number', rev: 'number', exp: 'number', aov: 'number',
   pension: 'number', uc: 'flag', sa: 'flag', mode: 'mode', field: 'field'
 };
+const DISCLOSURE_TYPES = ['affiliate', 'referral', 'none'];
+const PARTNER_MARKER = /<!--\s*partners?:([\s\S]*?)-->/g;
+// Directories under the root that hold source files: never an output directory.
+const SOURCE_DIRS = ['js', 'content', 'templates', 'tests', '.git'];
 // Result fields that are percentages: multiplier to get a percent number.
 const PERCENT_FIELDS = { effectiveTaxRate: 1, netMargin: 1, zvwRate: 100 };
 
@@ -70,6 +93,18 @@ function formatEuro(value, lang) {
 }
 function formatPercent(percent, lang, min, max) {
   return new Intl.NumberFormat(LOCALE[lang], { minimumFractionDigits: min, maximumFractionDigits: max }).format(percent) + '%';
+}
+/** A monthly fee: whole euros without decimals, other amounts with cents. */
+function formatFee(value, lang) {
+  const digits = Number.isInteger(value) ? 0 : 2;
+  return new Intl.NumberFormat(LOCALE[lang], { style: 'currency', currency: 'EUR', minimumFractionDigits: digits, maximumFractionDigits: digits })
+    .format(value);
+}
+/** True for a YYYY-MM-DD string that is a day in the calendar. */
+function isRealDate(iso) {
+  if (typeof iso !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return false;
+  const date = new Date(`${iso}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(iso);
 }
 function formatDate(iso, lang) {
   const [y, m, d] = iso.split('-').map(Number);
@@ -104,6 +139,8 @@ function calcPlaceholder(args, lang, now) {
   };
   const mode = args.mode ?? d.calculationMode;
   if (mode !== 'hourly' && mode !== 'annual') throw new BuildError(`calc param mode=${mode} must be hourly or annual`);
+  // Hourly mode ignores rev, so the page would silently print the figure for rate × hours.
+  if (args.rev !== undefined && mode !== 'annual') throw new BuildError('calc param rev= needs mode=annual');
   const hours = num('hours', d.billableHours);
   const result = calculateZZPTax({
     taxYear: year,
@@ -179,16 +216,35 @@ function findClose(html, tag, from) {
   throw new Error(`no closing </${tag}> after offset ${from}`);
 }
 
+function translation(lang, key) {
+  const text = TRANSLATIONS[lang][key];
+  if (typeof text !== 'string') throw new BuildError(`calculator: no ${lang} translation for data-i18n key "${key}"`);
+  return text;
+}
+
+/** Sets title="…" and aria-label="…" on every tag that has data-i18n-title / data-i18n-aria-label. */
+function prerenderI18nAttributes(html, lang) {
+  return html.replace(/<[a-zA-Z][^<>]*\sdata-i18n-(?:title|aria-label)="[^<>]*>/g, tag => {
+    let out = tag;
+    for (const [, attr, key] of tag.matchAll(/\sdata-i18n-(title|aria-label)="([^"]+)"/g)) {
+      const re = new RegExp(`(\\s${attr}=")[^"]*(")`);
+      if (!re.test(out)) throw new BuildError(`calculator: data-i18n-${attr}="${key}" needs a ${attr} attribute`);
+      out = out.replace(re, (all, start, end) => start + escapeHtml(translation(lang, key)) + end);
+    }
+    return out;
+  });
+}
+
 /** Replaces the content of every data-i18n element with its translation (attributes kept). */
-function prerenderI18n(html, lang) {
+function prerenderI18n(source, lang) {
+  const html = prerenderI18nAttributes(source, lang);
   const open = /<([a-zA-Z][a-zA-Z0-9]*)\b[^>]*\sdata-i18n="([^"]+)"[^>]*>/g;
   let out = '';
   let pos = 0;
   let m;
   while ((m = open.exec(html))) {
     const [tag, name, key] = m;
-    const text = TRANSLATIONS[lang][key];
-    if (typeof text !== 'string') throw new BuildError(`calculator: no ${lang} translation for data-i18n="${key}"`);
+    const text = translation(lang, key);
     const start = m.index + tag.length;
     const end = findClose(html, name, start);
     out += html.slice(pos, start) + escapeText(text);
@@ -196,6 +252,188 @@ function prerenderI18n(html, lang) {
     open.lastIndex = end;
   }
   return out + html.slice(pos);
+}
+
+const isText = v => typeof v === 'string' && v.trim() !== '' && !v.includes('{{');
+function isHttpsUrl(v) {
+  if (!isText(v) || /\s/.test(v)) return false;
+  try { return new URL(v).protocol === 'https:'; } catch { return false; }
+}
+
+function partnerProblems(p) {
+  const problems = [];
+  if (typeof p.id !== 'string' || !/^[a-z0-9-]+$/.test(p.id)) problems.push('id must match [a-z0-9-]+');
+  if (!isText(p.name)) problems.push('name is required');
+  if (p.url !== '' && !isHttpsUrl(p.url)) problems.push('url must be "" or an https URL');
+  for (const key of ['fallbackUrl', 'sourceUrl']) {
+    if (!isHttpsUrl(p[key])) problems.push(`${key} must be an https URL`);
+  }
+  for (const key of ['active', 'freePlan', 'englishApp']) {
+    if (typeof p[key] !== 'boolean') problems.push(`${key} must be true or false`);
+  }
+  if (!Number.isFinite(p.priority)) problems.push('priority must be a number');
+  if (!Number.isFinite(p.monthlyFeeFrom) || p.monthlyFeeFrom < 0) problems.push('monthlyFeeFrom must be a number ≥ 0 (euros per month)');
+  for (const lang of LANGS) {
+    const features = p.features?.[lang];
+    if (!(Array.isArray(features) && features.length && features.every(isText))) problems.push(`features.${lang} must be a non-empty array of texts`);
+    if (!isText(p.bestFor?.[lang])) problems.push(`bestFor.${lang} is required`);
+  }
+  if (!DISCLOSURE_TYPES.includes(p.disclosureType)) problems.push(`disclosureType must be one of ${DISCLOSURE_TYPES.join(', ')}`);
+  if (!isRealDate(p.checkedAt)) problems.push('checkedAt must be a real date (YYYY-MM-DD)');
+  return problems;
+}
+
+/** Reads and validates partners.json. Returns the partners sorted by priority, or null on errors. */
+function readPartners(file, label, errors) {
+  if (!fs.existsSync(file)) { errors.push(`${label}: file not found`); return null; }
+  let list;
+  try { list = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (err) { errors.push(`${label}: bad JSON: ${err.message}`); return null; }
+  if (!Array.isArray(list)) { errors.push(`${label}: must be a JSON array of partners`); return null; }
+  const problems = [];
+  const ids = new Set();
+  const priorities = new Set();
+  list.forEach((p, index) => {
+    if (!p || typeof p !== 'object') { problems.push(`entry ${index + 1} must be an object`); return; }
+    const name = `partner "${p.id ?? index + 1}"`;
+    problems.push(...partnerProblems(p).map(problem => `${name}: ${problem}`));
+    if (ids.has(p.id)) problems.push(`duplicate id "${p.id}"`);
+    // Equal priorities would let the file order decide the ranking.
+    if (priorities.has(p.priority)) problems.push(`${name}: duplicate priority ${p.priority}`);
+    ids.add(p.id);
+    priorities.add(p.priority);
+  });
+  if (problems.length) { errors.push(...problems.map(problem => `${label}: ${problem}`)); return null; }
+  return [...list].sort((a, b) => a.priority - b.priority);
+}
+
+/** The one place that decides whether a partner link is paid. */
+const isPaid = p => p.url !== '' && p.disclosureType !== 'none';
+
+function partnerLink(p, text, lang) {
+  const paid = isPaid(p);
+  const href = paid ? p.url : p.fallbackUrl;
+  const rel = paid ? 'sponsored noopener' : 'noopener';
+  const label = paid
+    ? ` <span class="partner-label text-xs text-slate-500">(${p.disclosureType === 'referral' ? UI[lang].referralLabel : UI[lang].affiliateLabel})</span>`
+    : '';
+  return `<a data-partner="${p.id}" href="${escapeHtml(href)}" rel="${rel}" target="_blank">${escapeText(text)}</a>${label}`;
+}
+
+function partnerCards(partners, lang) {
+  const ui = UI[lang];
+  const yesNo = value => value ? ui.yes : ui.no;
+  return [
+    '<div class="partner-cards grid gap-4 sm:grid-cols-2 my-4" data-partner-block="cards">',
+    ...partners.map(p => [
+      `    <div class="partner-card border border-slate-200 rounded-xl p-4 bg-white" data-partner-card="${p.id}">`,
+      `        <h3 style="margin-top:0">${escapeText(p.name)}</h3>`,
+      `        <p>${ui.feeFrom}: <strong>${formatFee(p.monthlyFeeFrom, lang)}</strong><br>${ui.freePlan}: ${yesNo(p.freePlan)}<br>${ui.englishApp}: ${yesNo(p.englishApp)}</p>`,
+      '        <ul>',
+      ...p.features[lang].map(f => `            <li>${escapeText(f)}</li>`),
+      '        </ul>',
+      `        <p><strong>${ui.bestFor}:</strong> ${escapeText(p.bestFor[lang])}</p>`,
+      `        <p>${partnerLink(p, `${ui.visit} ${p.name}`, lang)}</p>`,
+      `        <p class="text-xs text-slate-500" style="margin-bottom:0">${ui.checked} <time datetime="${p.checkedAt}">${formatDate(p.checkedAt, lang)}</time></p>`,
+      '    </div>'
+    ].join('\n')),
+    '</div>'
+  ].join('\n');
+}
+
+function partnerTable(partners, lang) {
+  const ui = UI[lang];
+  const yesNo = value => value ? ui.yes : ui.no;
+  const oldest = partners.map(p => p.checkedAt).sort()[0];
+  return [
+    '<div class="partner-table my-4" data-partner-block="table" style="overflow-x:auto">',
+    '    <table>',
+    `        <thead><tr>${[ui.name, ui.feeFrom, ui.freePlan, ui.englishApp, ui.bestFor].map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead>`,
+    '        <tbody>',
+    ...partners.map(p => `            <tr data-partner-row="${p.id}"><th scope="row">${partnerLink(p, p.name, lang)}</th><td>${formatFee(p.monthlyFeeFrom, lang)}</td><td>${yesNo(p.freePlan)}</td><td>${yesNo(p.englishApp)}</td><td>${escapeText(p.bestFor[lang])}</td></tr>`),
+    '        </tbody>',
+    '    </table>',
+    `    <p class="text-xs text-slate-500">${escapeText(ui.tableNote(formatDate(oldest, lang)))}</p>`,
+    '</div>'
+  ].join('\n');
+}
+
+function disclosureLine(partners, lang) {
+  const ui = UI[lang];
+  const names = new Intl.ListFormat(LOCALE[lang], { type: 'conjunction' }).format(partners.map(p => p.name));
+  const what = partners.some(p => p.disclosureType === 'referral') ? ui.commissionOrBonus : ui.commission;
+  return `<p class="partner-disclosure text-sm text-slate-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">${escapeText(ui.disclosure(what, names))}</p>`;
+}
+
+/**
+ * Replaces the partner markers of one page body. \`partners\` is sorted by priority.
+ * The disclosure line names the paid partners of all blocks on the page, once.
+ */
+function renderPartners(body, lang, partners) {
+  const known = new Set(partners.map(p => p.id));
+  const active = partners.filter(p => p.active);
+  const blocks = [...body.matchAll(PARTNER_MARKER)].map(([marker, inner]) => {
+    if (/^<!--\s*partners:table\s*-->$/.test(marker)) return { type: 'table', list: active };
+    const cards = /^<!--\s*partners:cards\s+ids="([^"]*)"\s*-->$/.exec(marker);
+    const ids = cards ? cards[1].split(',').map(id => id.trim()).filter(Boolean) : [];
+    if (!ids.length) throw new BuildError(`bad partner marker ${marker} (use <!-- partners:cards ids="a,b" --> or <!-- partners:table -->)`);
+    for (const id of ids) {
+      if (!known.has(id)) throw new BuildError(`unknown partner id "${id}" in ${marker.trim()}`);
+    }
+    return { type: 'cards', list: active.filter(p => ids.includes(p.id)) };
+  });
+  const shown = new Set(blocks.flatMap(b => b.list));
+  const paid = active.filter(p => shown.has(p) && isPaid(p));
+  let disclosure = paid.length ? disclosureLine(paid, lang) + '\n' : '';
+  let index = 0;
+  return body.replace(PARTNER_MARKER, () => {
+    const { type, list } = blocks[index++];
+    if (!list.length) return '';
+    const html = disclosure + (type === 'table' ? partnerTable(list, lang) : partnerCards(list, lang));
+    disclosure = '';
+    return html;
+  });
+}
+
+const hostOf = url => url.hostname.replace(/\.$/, '').replace(/^www\./, '');
+
+/** Fails on a typed link to a partner's site (also inactive partners): it would not follow partners.json. */
+function assertNoPartnerLinks(body, partners) {
+  for (const [, double, single, bare] of body.matchAll(/\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/gi)) {
+    const href = (double ?? single ?? bare).trim();
+    let target;
+    try { target = new URL(href, 'https://relative.invalid'); } catch { continue; }
+    if (target.protocol !== 'https:' && target.protocol !== 'http:') continue;
+    const host = hostOf(target);
+    const partner = partners.find(p => [p.fallbackUrl, p.url].filter(Boolean)
+      .map(url => hostOf(new URL(url)))
+      .some(own => host === own || host.endsWith(`.${own}`)));
+    if (partner) throw new BuildError(`link to partner "${partner.id}" (${href}): use a partners marker`);
+  }
+}
+
+/** Device and inode of an existing path: equal for symlinks and for other spellings of one directory. */
+function fileIdentity(p) {
+  try { const s = fs.statSync(p); return `${s.dev}:${s.ino}`; } catch { return null; }
+}
+
+/** True when \`child\` is \`parent\` or lies inside it. */
+function isInside(child, parent) {
+  const id = fileIdentity(parent);
+  const starts = [child];
+  if (fs.existsSync(child)) starts.push(fs.realpathSync(child));
+  return starts.some(start => {
+    for (let p = start; ; p = path.dirname(p)) {
+      if (p === parent || (id && fileIdentity(p) === id)) return true;
+      if (p === path.dirname(p)) return false;
+    }
+  });
+}
+
+/** The output directory is removed on every build, so it must not hold any source. */
+function assertSafeOutDir(out, root, content) {
+  const unsafe = isInside(root, out) || isInside(content, out)
+    || [...SOURCE_DIRS.map(dir => path.join(root, dir)), content].some(dir => isInside(out, dir));
+  if (unsafe) throw new Error(`refusing to use ${out} as output directory (it would delete source files)`);
 }
 
 const META_RE = /^\uFEFF?\s*<!--meta\s([\s\S]*?)-->/;
@@ -217,7 +455,7 @@ function parseFragment(rel, lang, src, errors) {
     if (typeof meta.slug === 'string' && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(meta.slug)) problems.push('meta.slug must match [a-z0-9-]+');
     if (meta.type === 'page' && RESERVED_SLUGS.has(meta.slug)) problems.push(`meta.slug "${meta.slug}" is reserved`);
     if (meta.type === 'guide' && meta.lastChecked === undefined) problems.push('meta.lastChecked is required for guides');
-    if (meta.lastChecked !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(meta.lastChecked)) problems.push('meta.lastChecked must be YYYY-MM-DD');
+    if (meta.lastChecked !== undefined && !isRealDate(meta.lastChecked)) problems.push('meta.lastChecked must be a real date (YYYY-MM-DD)');
     if (meta.related !== undefined && !(Array.isArray(meta.related) && meta.related.every(r => typeof r === 'string'))) problems.push('meta.related must be an array of pairIds');
     if (meta.faq !== undefined && !(Array.isArray(meta.faq) && meta.faq.every(f => f && typeof f.q === 'string' && typeof f.a === 'string'))) problems.push('meta.faq must be an array of { "q", "a" } strings');
   }
@@ -244,13 +482,11 @@ function readFragments(dir, errors) {
   return fragments;
 }
 
-export async function build({ root = process.cwd(), contentDir = 'content', outDir = 'dist', now = new Date() } = {}) {
+export async function build({ root = process.cwd(), contentDir = 'content', outDir = 'dist', partnersFile = 'partners.json', now = new Date() } = {}) {
   root = path.resolve(root);
   const out = path.resolve(root, outDir);
   const content = path.resolve(root, contentDir);
-  if (out === root || root.startsWith(out + path.sep) || out === path.parse(out).root) {
-    throw new Error(`refusing to use ${out} as output directory`);
-  }
+  assertSafeOutDir(out, root, content);
 
   const site = JSON.parse(fs.readFileSync(path.join(root, 'site.json'), 'utf8'));
   const baseUrl = String(site.baseUrl || '').replace(/\/+$/, '');
@@ -267,6 +503,8 @@ export async function build({ root = process.cwd(), contentDir = 'content', outD
   const errors = [];
   const warnings = [];
   if (!contactEmail) warnings.push('site.json contactEmail is empty: contact lines and blocks are left out');
+
+  const partners = readPartners(path.resolve(root, partnersFile), partnersFile, errors);
 
   // ---- pages -------------------------------------------------------------------------------
   const pages = [];
@@ -311,7 +549,13 @@ export async function build({ root = process.cwd(), contentDir = 'content', outD
       const meta = { ...page.meta };
       for (const key of ['title', 'description', 'h1']) meta[key] = renderPlaceholders(String(meta[key] ?? ''), ctx);
       if (meta.faq) meta.faq = meta.faq.map(({ q, a }) => ({ q: renderPlaceholders(q, ctx), a: renderPlaceholders(a, ctx) }));
-      if (page.body !== undefined) page.body = renderPlaceholders(page.body, ctx);
+      if (page.body !== undefined) {
+        page.body = renderPlaceholders(page.body, ctx);
+        if (partners) {
+          assertNoPartnerLinks(page.body, partners); // before the markers add their own links
+          page.body = renderPartners(page.body, page.lang, partners);
+        }
+      }
       page.meta = meta;
     } catch (err) {
       if (!(err instanceof BuildError)) throw err;

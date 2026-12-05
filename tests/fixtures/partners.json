@@ -1,0 +1,42 @@
+[
+  {
+    "id": "alpha", "name": "Alpha Bank", "url": "https://track.example.com/alpha?id=1&sub=2",
+    "fallbackUrl": "https://alpha.example.com/business", "active": true, "priority": 2,
+    "monthlyFeeFrom": 7.99, "freePlan": false, "englishApp": true,
+    "features": { "en": ["Alpha feature <one> & two"], "nl": ["Alpha functie <een> & twee"] },
+    "bestFor": { "en": "Alpha best for", "nl": "Alpha het beste voor" },
+    "disclosureType": "affiliate", "sourceUrl": "https://alpha.example.com/pricing", "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "beta", "name": "Beta Bank", "url": "",
+    "fallbackUrl": "https://beta.example.com/business", "active": true, "priority": 1,
+    "monthlyFeeFrom": 0, "freePlan": true, "englishApp": false,
+    "features": { "en": ["Beta feature"], "nl": ["Beta functie"] },
+    "bestFor": { "en": "Beta best for", "nl": "Beta het beste voor" },
+    "disclosureType": "affiliate", "sourceUrl": "https://beta.example.com/pricing", "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "gamma", "name": "Gamma Bank", "url": "https://track.example.com/gamma",
+    "fallbackUrl": "https://gamma.example.com/business", "active": false, "priority": 0,
+    "monthlyFeeFrom": 0, "freePlan": true, "englishApp": true,
+    "features": { "en": ["Gamma feature"], "nl": ["Gamma functie"] },
+    "bestFor": { "en": "Gamma best for", "nl": "Gamma het beste voor" },
+    "disclosureType": "affiliate", "sourceUrl": "https://gamma.example.com/pricing", "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "delta", "name": "Delta Bank", "url": "https://track.example.com/delta",
+    "fallbackUrl": "https://delta.example.com/business", "active": true, "priority": 3,
+    "monthlyFeeFrom": 10, "freePlan": false, "englishApp": true,
+    "features": { "en": ["Delta feature"], "nl": ["Delta functie"] },
+    "bestFor": { "en": "Delta best for", "nl": "Delta het beste voor" },
+    "disclosureType": "none", "sourceUrl": "https://delta.example.com/pricing", "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "epsilon", "name": "Epsilon Bank", "url": "https://track.example.com/epsilon",
+    "fallbackUrl": "https://epsilon.example.com/business", "active": true, "priority": 4,
+    "monthlyFeeFrom": 15, "freePlan": false, "englishApp": true,
+    "features": { "en": ["Epsilon feature"], "nl": ["Epsilon functie"] },
+    "bestFor": { "en": "Epsilon best for", "nl": "Epsilon het beste voor" },
+    "disclosureType": "affiliate", "sourceUrl": "https://epsilon.example.com/pricing", "checkedAt": "2026-12-05"
+  }
+]

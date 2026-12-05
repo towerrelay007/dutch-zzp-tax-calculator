@@ -1,0 +1,174 @@
+[
+  {
+    "id": "qonto",
+    "name": "Qonto",
+    "url": "",
+    "fallbackUrl": "https://qonto.com/nl",
+    "active": true,
+    "priority": 1,
+    "monthlyFeeFrom": 0,
+    "freePlan": true,
+    "englishApp": true,
+    "features": {
+      "en": [
+        "Free Starter plan with a Dutch IBAN",
+        "5 transfers per month included, then €0.20 each (excl. VAT)",
+        "1 virtual card",
+        "Invoicing and receipt uploads matched to transactions",
+        "Paid plans from €7 per month excl. VAT, billed yearly"
+      ],
+      "nl": [
+        "Gratis pakket Starter met een Nederlandse IBAN",
+        "5 overschrijvingen per maand inbegrepen, daarna €0,20 per stuk (excl. btw)",
+        "1 virtuele pas",
+        "Facturatie en bonnetjes die aan transacties worden gekoppeld",
+        "Betaalde pakketten vanaf €7 per maand excl. btw, per jaar gefactureerd"
+      ]
+    },
+    "bestFor": {
+      "en": "Few payments a month, with invoicing in the same app",
+      "nl": "Weinig betalingen per maand, met facturatie in dezelfde app"
+    },
+    "disclosureType": "affiliate",
+    "sourceUrl": "https://qonto.com/nl/pricing",
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "bunq",
+    "name": "bunq",
+    "url": "",
+    "fallbackUrl": "https://www.bunq.com/nl-nl/business",
+    "active": true,
+    "priority": 2,
+    "monthlyFeeFrom": 0,
+    "freePlan": true,
+    "englishApp": true,
+    "features": {
+      "en": [
+        "Free Business plan, only for sole proprietors (eenmanszaak)",
+        "3 bank accounts included, each with its own IBAN",
+        "Instant transfers, sent or received: €0.13 each, none free",
+        "1 digital card, usable with Apple Pay and Google Pay",
+        "Dutch deposit guarantee up to €100,000",
+        "Paid business plans from €7.99 per month"
+      ],
+      "nl": [
+        "Gratis pakket Free Business, alleen voor eenmanszaken",
+        "3 bankrekeningen inbegrepen, elk met een eigen IBAN",
+        "Instant overboekingen, versturen of ontvangen: €0,13 per stuk, geen gratis aantal",
+        "1 digitale pas, te gebruiken met Apple Pay en Google Pay",
+        "Nederlands depositogarantiestelsel tot €100.000",
+        "Betaalde zakelijke pakketten vanaf €7,99 per maand"
+      ]
+    },
+    "bestFor": {
+      "en": "A free account with separate pots for income tax and btw",
+      "nl": "Een gratis rekening met aparte potjes voor inkomstenbelasting en btw"
+    },
+    "disclosureType": "affiliate",
+    "sourceUrl": "https://www.bunq.com/nl-nl/documents/pricing-sheet",
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "finom",
+    "name": "Finom",
+    "url": "",
+    "fallbackUrl": "https://finom.co/nl-nl/business-account/",
+    "active": true,
+    "priority": 3,
+    "monthlyFeeFrom": 0,
+    "freePlan": true,
+    "englishApp": true,
+    "features": {
+      "en": [
+        "Free Solo plan for one user",
+        "Outgoing SEPA payments free up to €2,500 per month, then 0.3% (max €150 per transfer)",
+        "Local IBAN",
+        "1 virtual Visa card",
+        "Paid plans from €17 per month excl. VAT, billed yearly"
+      ],
+      "nl": [
+        "Gratis pakket Solo voor één gebruiker",
+        "Uitgaande SEPA-betalingen gratis tot €2.500 per maand, daarna 0,3% (max. €150 per overboeking)",
+        "Lokale IBAN",
+        "1 virtuele Visa-pas",
+        "Betaalde pakketten vanaf €17 per maand excl. btw, per jaar gefactureerd"
+      ]
+    },
+    "bestFor": {
+      "en": "Starters who send less than €2,500 a month",
+      "nl": "Starters die minder dan €2.500 per maand overmaken"
+    },
+    "disclosureType": "affiliate",
+    "sourceUrl": "https://finom.co/nl-nl/pricing/",
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "wise",
+    "name": "Wise Business",
+    "url": "",
+    "fallbackUrl": "https://wise.com/nl/business/",
+    "active": true,
+    "priority": 4,
+    "monthlyFeeFrom": 0,
+    "freePlan": false,
+    "englishApp": true,
+    "features": {
+      "en": [
+        "No monthly fee, but a one-time €60 fee for the full account",
+        "Account details to receive money in 22 currencies (part of the €60)",
+        "Currency conversion from 0.2%, varies by currency",
+        "ATM withdrawals free up to €250 per month, then 2.69%",
+        "A payment institution licensed in Belgium, not a bank"
+      ],
+      "nl": [
+        "Geen maandkosten, wel eenmalig €60 voor de volledige rekening",
+        "Rekeninggegevens om geld te ontvangen in 22 valuta (onderdeel van de €60)",
+        "Valuta wisselen vanaf 0,2%, verschilt per valuta",
+        "Geld opnemen gratis tot €250 per maand, daarna 2,69%",
+        "Betaalinstelling met een Belgische vergunning, geen bank"
+      ]
+    },
+    "bestFor": {
+      "en": "Clients abroad who pay in other currencies (€60 once)",
+      "nl": "Buitenlandse klanten die in andere valuta betalen (eenmalig €60)"
+    },
+    "disclosureType": "affiliate",
+    "sourceUrl": "https://wise.com/nl/pricing/business/",
+    "checkedAt": "2026-12-05"
+  },
+  {
+    "id": "revolut",
+    "name": "Revolut Business",
+    "url": "",
+    "fallbackUrl": "https://www.revolut.com/nl-NL/business/",
+    "active": true,
+    "priority": 5,
+    "monthlyFeeFrom": 10,
+    "freePlan": false,
+    "englishApp": true,
+    "features": {
+      "en": [
+        "Basic plan at €10 per month",
+        "10 local and SEPA transfers per month included, then €0.20 each",
+        "Currency exchange up to €1,000 per month without the 0.6% fee (1% extra outside market hours)",
+        "One free plastic card per authorised person (delivery may cost extra)",
+        "Check at sign-up that your legal form, such as an eenmanszaak, is accepted"
+      ],
+      "nl": [
+        "Pakket Basic voor €10 per maand",
+        "10 lokale en SEPA-overschrijvingen per maand inbegrepen, daarna €0,20 per stuk",
+        "Valuta wisselen tot €1.000 per maand zonder de toeslag van 0,6% (1% extra buiten markturen)",
+        "Eén gratis fysieke pas per gemachtigde (verzendkosten mogelijk)",
+        "Controleer bij aanmelding of je rechtsvorm, zoals een eenmanszaak, wordt geaccepteerd"
+      ]
+    },
+    "bestFor": {
+      "en": "Paying and getting paid in several currencies",
+      "nl": "Betalen en betaald worden in meerdere valuta"
+    },
+    "disclosureType": "affiliate",
+    "sourceUrl": "https://cdn.revolut.com/terms_and_conditions/pdf/business_fees_all_plans_revolut_bank_s.a._3d7e185d_1.0.0_1790255431_en.pdf",
+    "checkedAt": "2026-12-05"
+  }
+]

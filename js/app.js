@@ -138,8 +138,6 @@ function updateLangLinks(params) {
     if (!link || !langLinkBase[lang]) return;
     const linkParams = new URLSearchParams(params);
     linkParams.set('lang', lang);
-    // An untouched checkbox stays automatic on the other page: only a manual choice travels.
-    if (!state.userOverrodeUrencriterium) linkParams.delete('uc');
     link.href = langLinkBase[lang] + '#' + linkParams.toString();
   });
 }
@@ -210,7 +208,8 @@ function updateHash() {
   params.set('exp', elements.expenses.value);
   params.set('aov', elements.aov.value);
   params.set('pension', elements.pension.value);
-  params.set('uc', elements.urencriterium.checked ? '1' : '0');
+  // Only a manual choice is saved: an untouched box stays automatic after a reload or in a shared link.
+  if (state.userOverrodeUrencriterium) params.set('uc', elements.urencriterium.checked ? '1' : '0');
   params.set('sa', elements.startersaftrek.checked ? '1' : '0');
   params.set('period', state.activePeriod);
 
@@ -392,7 +391,10 @@ export function recalculateAndRender() {
 
     if (elements.zvwLabel) elements.zvwLabel.innerText = t('rowZvw', state.lang, { rate: (res.zvwRate * 100).toFixed(2) });
     if (elements.zvwTooltip) {
-      elements.zvwTooltip.title = `Applied up to €${res.zvwCap.toLocaleString('nl-NL')} cap. Max contribution: €${Math.round(res.zvwCap * res.zvwRate).toLocaleString('nl-NL')}`;
+      elements.zvwTooltip.title = t('zvwCapTooltip', state.lang, {
+        cap: res.zvwCap.toLocaleString('nl-NL'),
+        max: Math.round(res.zvwCap * res.zvwRate).toLocaleString('nl-NL')
+      });
     }
     if (elements.outZvw) elements.outZvw.innerText = formatDeduction(res.zvwContribution);
 
