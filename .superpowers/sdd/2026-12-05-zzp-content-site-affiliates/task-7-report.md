@@ -183,3 +183,19 @@ All canonical, query-free URLs below returned HTTP 200 via `curl -L` on 2026-12-
 ## Fix round 1 — concerns
 
 None. The 2027 figures remain explicitly identified as provisional where the engine marks the underlying brackets or credits as provisional.
+
+## Fix round 2 — changes
+
+- `content/nl/aov-en-pensioen.html` — moved Eva's complete baseline, AOV/lijfrente and 2027 comparison under the worked-comparison heading; placed the Zvw explanation under its own heading; added `{{calc}}` values for the tariefsaanpassing before and after the personal deductions.
+- `content/nl/uurtarief-bepalen.html` — removed the repeated prose-only lower/higher utilisation alternatives, which the preceding quantified comparison already covers.
+
+## Fix round 2 — verification
+
+- `node --test tests/content.test.js` — exit 0; content-test count: 4 passing, 0 failing.
+- `npm test` — exit 0; full-suite count: 91 passing, 0 failing.
+- `node build.js` — exit 0; `Built 22 pages into dist/`. Existing warnings remain for an empty contact email and absent about/disclosure/privacy fragments.
+- `git diff --check` — exit 0.
+
+## Fix round 2 — concerns
+
+None.
