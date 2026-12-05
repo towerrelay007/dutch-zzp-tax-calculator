@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { TAX_CONFIG } from '../js/tax-engine.js';
+import { build } from '../build.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CONTENT = path.join(ROOT, 'content');
@@ -169,3 +170,35 @@ for (const lang of LANGUAGES) {
     }
   });
 }
+
+test('site is complete', async () => {
+  const expectedGuides = [
+    'net-income', 'zelfstandigenaftrek', 'mkb-winstvrijstelling', 'zvw',
+    'startersaftrek', 'btw-kor', 'hourly-rate', 'voorlopige-aanslag',
+    'aov-pension', 'start-zzp-kvk', 'business-bank', 'wet-dba'
+  ].sort();
+  const expectedPages = ['about', 'disclosure', 'privacy'];
+
+  for (const lang of LANGUAGES) {
+    const parsed = fragments(lang).map(parseFragment).map(({ meta }) => meta);
+    assert.deepEqual(parsed.filter(meta => meta.type === 'guide').map(meta => meta.pairId).sort(), expectedGuides,
+      `${lang} has exactly the required guides`);
+    assert.deepEqual(parsed.filter(meta => meta.type === 'page').map(meta => meta.pairId).sort(), expectedPages,
+      `${lang} has exactly the required pages`);
+  }
+
+  const outDir = fs.mkdtempSync(path.join(ROOT, '.site-test-'));
+  try {
+    await build({ root: ROOT, outDir });
+    const sitemap = fs.readFileSync(path.join(outDir, 'sitemap.xml'), 'utf8');
+    assert.equal((sitemap.match(/<url>/g) || []).length, 32, 'sitemap has 24 guides, 6 pages and 2 calculators');
+    for (const lang of LANGUAGES) {
+      assert.match(sitemap, new RegExp(`<loc>${SITE.baseUrl}/${lang}/</loc>`));
+      for (const guide of expectedGuides) {
+        assert.match(sitemap, new RegExp(`<loc>${SITE.baseUrl}/${lang}/${lang === 'en' ? 'guides' : 'gidsen'}/`));
+      }
+    }
+  } finally {
+    fs.rmSync(outDir, { recursive: true, force: true });
+  }
+});
