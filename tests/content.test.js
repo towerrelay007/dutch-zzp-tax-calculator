@@ -1,0 +1,65 @@
+// Content contract checks for the production guide fragments.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const CONTENT = path.join(ROOT, 'content');
+const SITE = JSON.parse(fs.readFileSync(path.join(ROOT, 'site.json'), 'utf8'));
+const LANGUAGES = ['en', 'nl'];
+const REQUIRED_META = ['pairId', 'slug', 'type', 'title', 'description', 'h1'];
+const BANNED = [
+  "in today's fast-paced world", 'delve', 'navigate the complexities',
+  'in de snel veranderende wereld van vandaag', "it's important to note", 'in conclusion',
+  'tapestry', 'game-changer', 'unlock', 'dive into', 'duik in'
+];
+
+function fragments(lang) {
+  const dir = path.join(CONTENT, lang);
+  return fs.readdirSync(dir, { withFileTypes: true })
+    .filter(entry => entry.isFile() && entry.name.endsWith('.html'))
+    .map(entry => ({ file: path.join(dir, entry.name), source: fs.readFileSync(path.join(dir, entry.name), 'utf8') }));
+}
+
+function parseFragment(fragment) {
+  const match = /^<!--meta\s+([\s\S]*?)\s+-->/.exec(fragment.source);
+  assert.ok(match, `${fragment.file}: must start with a meta comment`);
+  let meta;
+  try {
+    meta = JSON.parse(match[1]);
+  } catch (error) {
+    assert.fail(`${fragment.file}: invalid meta JSON: ${error.message}`);
+  }
+  return { meta, body: fragment.source.slice(match[0].length) };
+}
+
+function plainText(html) {
+  return html.replace(/{{[\s\S]*?}}/g, ' ').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+for (const lang of LANGUAGES) {
+  test(`content fragments in ${lang} follow the content contract`, () => {
+    const seenPairIds = new Set();
+    for (const fragment of fragments(lang)) {
+      const { meta, body } = parseFragment(fragment);
+      for (const field of REQUIRED_META) assert.ok(meta[field], `${fragment.file}: meta.${field} is required`);
+      assert.match(meta.pairId, /^[a-z0-9-]+$/, `${fragment.file}: pairId is invalid`);
+      assert.equal(seenPairIds.has(meta.pairId), false, `${fragment.file}: duplicate pairId ${meta.pairId}`);
+      seenPairIds.add(meta.pairId);
+
+      const allText = `${JSON.stringify(meta)} ${body}`.toLowerCase();
+      for (const phrase of BANNED) assert.equal(allText.includes(phrase), false, `${fragment.file}: banned phrase "${phrase}"`);
+
+      if (meta.type !== 'guide') continue;
+      assert.ok(meta.lastChecked, `${fragment.file}: guide needs lastChecked`);
+      assert.ok(plainText(body).split(/\s+/).filter(Boolean).length >= 700, `${fragment.file}: guide needs at least 700 words`);
+      assert.ok(SITE.officialDomains.some(domain => new RegExp(`https?://(?:[^/]+\\.)?${domain.replace('.', '\\.')}(?:/|[\"'])`, 'i').test(body)), `${fragment.file}: guide needs an official source link`);
+      assert.ok(body.includes(`{{base}}/${lang}/#`), `${fragment.file}: guide needs a calculator link`);
+      assert.match(body, /{{(?:calc|cfg)\s+[^}]*year=2026\b[^}]*}}/, `${fragment.file}: guide needs a 2026 placeholder`);
+      assert.match(body, /{{(?:calc|cfg)\s+[^}]*year=2027\b[^}]*}}/, `${fragment.file}: guide needs a 2027 placeholder`);
+      assert.ok((body.match(/<p(?:\s[^>]*)?>/gi) || []).length >= 8, `${fragment.file}: guide needs at least eight paragraphs`);
+    }
+  });
+}

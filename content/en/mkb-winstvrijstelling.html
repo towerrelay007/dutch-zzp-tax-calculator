@@ -1,0 +1,44 @@
+<!--meta {"pairId":"mkb-winstvrijstelling","slug":"mkb-profit-exemption","type":"guide","title":"MKB profit exemption for Dutch ZZP freelancers","description":"Understand the MKB-winstvrijstelling for Dutch freelancers: who gets it, how it follows profit and 2026 versus provisional 2027 examples.","h1":"MKB-winstvrijstelling: the ZZP profit exemption","lastChecked":"2026-12-05","related":["net-income","zelfstandigenaftrek"],"faq":[{"q":"Do I need 1,225 hours for the MKB exemption?","a":"No. The MKB-winstvrijstelling does not use the urencriterium, although you must be an income-tax entrepreneur."},{"q":"Can I claim it with a loss?","a":"The exemption also affects a loss calculation, so do not assume it always reduces tax; use the return rules for your case."},{"q":"Is it a cash payment?","a":"No. It changes taxable profit. The cash effect depends on your full tax calculation."}]} -->
+<p>The MKB-winstvrijstelling sounds more complicated than it is. Once you are an entrepreneur for Dutch income tax, it is a percentage reduction applied to profit after the entrepreneurial deductions. You generally do not need to reach 1,225 hours for this one. That makes it relevant to part-time freelancers as well as people with a full diary.</p>
+
+<p>The word “exemption” can create the wrong expectation. It does not make all profit tax-free and it does not arrive as a payment. It reduces the taxable profit in the income-tax calculation. What you keep still depends on expenses, other deductions, tax credits and Zvw.</p>
+
+<h2>Who gets the MKB-winstvrijstelling?</h2>
+
+<p>The key question is whether you are an entrepreneur for income tax, not whether you own a particular legal form or have a busy year. The <a href="https://www.belastingdienst.nl/wps/wcm/connect/nl/ondernemers/content/mkb-winstvrijstelling">Belastingdienst page on the MKB-winstvrijstelling</a> explains the allowance and its place in the profit calculation. A sole trader can qualify; simply invoicing through a registration does not automatically settle the entrepreneur question.</p>
+
+<p>Unlike zelfstandigenaftrek, there is no urencriterium for the MKB exemption. That is why a freelance designer working beside a job can still see it in a calculation while not qualifying for zelfstandigenaftrek. Do not mix up those two rules when comparing online examples.</p>
+
+<h2>The 2026 and 2027 percentage</h2>
+
+<p>The configured MKB rate is <strong>{{cfg year=2026 key=mkbRate}}</strong> in 2026 and <strong>{{cfg year=2027 key=mkbRate}}</strong> in 2027. The rate applies after the ondernemersaftrek. A deduction that changes the profit before it therefore also changes the base for the MKB exemption. The calculator handles that order for you.</p>
+
+<p>It is tempting to multiply your turnover by the percentage. That is wrong twice: costs come off first, and the percentage is based on the relevant profit rather than sales. A freelancer with high subcontractor costs and a freelancer with almost no costs can invoice the same total yet have very different taxable profit.</p>
+
+<h2>Worked example: developer above the hours criterion</h2>
+
+<p>Consider a developer charging €85 an hour for 1,400 billable hours, with €12,000 of operating expenses. They qualify for the hours criterion but are not using startersaftrek. In 2026, their MKB exemption in the calculator is <strong>{{calc year=2026 rate=85 hours=1400 exp=12000 aov=0 pension=0 uc=1 sa=0 field=mkbWinstvrijstelling}}</strong> and their net annual estimate is <strong>{{calc year=2026 rate=85 hours=1400 exp=12000 aov=0 pension=0 uc=1 sa=0 field=netAnnual}}</strong>.</p>
+
+<p>With the same inputs for 2027, the MKB exemption is <strong>{{calc year=2027 rate=85 hours=1400 exp=12000 aov=0 pension=0 uc=1 sa=0 field=mkbWinstvrijstelling}}</strong> and net annual is <strong>{{calc year=2027 rate=85 hours=1400 exp=12000 aov=0 pension=0 uc=1 sa=0 field=netAnnual}}</strong>. The calculator marks the 2027 result provisional because the wider calculation still contains provisional tax settings, even though this rate itself is not provisional.</p>
+
+<p>Open the figures in the <a href="{{base}}/en/#year=2026&rate=85&hours=1400&exp=12000&uc=1&sa=0">calculator</a> and then change expenses. That is more useful than memorising one output: the exemption follows profit, so a cost change moves it too.</p>
+
+<h2>Worked example: first-year designer below 1,225 hours</h2>
+
+<p>Now take a designer in a first year who expects €48,000 of revenue, €7,000 of expenses and only 900 business hours. They do not meet the urencriterium, so no zelfstandigenaftrek or startersaftrek is selected. They can still be an income-tax entrepreneur and use the MKB exemption. The calculator shows <strong>{{calc year=2026 mode=annual rev=48000 exp=7000 hours=900 uc=0 sa=0 aov=0 pension=0 field=mkbWinstvrijstelling}}</strong> for the 2026 exemption and <strong>{{calc year=2027 mode=annual rev=48000 exp=7000 hours=900 uc=0 sa=0 aov=0 pension=0 field=mkbWinstvrijstelling}}</strong> for 2027.</p>
+
+<p>The corresponding net annual estimates are <strong>{{calc year=2026 mode=annual rev=48000 exp=7000 hours=900 uc=0 sa=0 aov=0 pension=0 field=netAnnual}}</strong> and <strong>{{calc year=2027 mode=annual rev=48000 exp=7000 hours=900 uc=0 sa=0 aov=0 pension=0 field=netAnnual}}</strong>. This is exactly where a binary “hours threshold equals all deductions” rule leads people astray.</p>
+
+<h2>Common mistakes to avoid</h2>
+
+<p>First, do not treat VAT as profit. Second, do not apply the percentage directly to revenue. Third, do not assume a KVK number answers the income-tax entrepreneur question. Finally, do not add an MKB amount to a budget as if it were a grant. It is a calculation step, not extra turnover.</p>
+
+<p>Losses and high-income situations need extra care. The exemption can affect a loss, and deductions at higher incomes can be subject to a rate adjustment. The calculator exposes a straightforward estimate, but a return can contain facts it cannot know. If the entrepreneur status, a loss, or a deduction choice depends on your personal facts, ask a belastingadviseur.</p>
+
+<p>For ordinary planning, keep a current profit-and-loss view, use actual costs rather than wishful ones, and rerun the calculator when a project changes. That gives you a calmer basis for setting money aside than a single percentage copied into a spreadsheet.</p>
+
+<h2>A small monthly routine that helps</h2>
+
+<p>At month end, match paid invoices to your bank account and enter the costs that belong to that month. Do not wait for the annual return to discover a subscription, a refund or a client invoice that was never paid. Your profit estimate is only as good as the bookkeeping underneath it.</p>
+
+<p>Then rerun the calculator with year-to-date profit and a realistic estimate for the rest of the year. It is not about producing a perfect number in March. It is about noticing early when your tax reserve, your rate or your spending plan needs to change.</p>
