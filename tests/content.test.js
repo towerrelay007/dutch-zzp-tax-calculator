@@ -191,13 +191,24 @@ test('site is complete', async () => {
   try {
     await build({ root: ROOT, outDir });
     const sitemap = fs.readFileSync(path.join(outDir, 'sitemap.xml'), 'utf8');
-    assert.equal((sitemap.match(/<url>/g) || []).length, 32, 'sitemap has 24 guides, 6 pages and 2 calculators');
+    const sitemapLocs = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map(match => match[1]).sort();
+    const expectedSitemapLocs = [];
     for (const lang of LANGUAGES) {
-      assert.match(sitemap, new RegExp(`<loc>${SITE.baseUrl}/${lang}/</loc>`));
-      for (const guide of expectedGuides) {
-        assert.match(sitemap, new RegExp(`<loc>${SITE.baseUrl}/${lang}/${lang === 'en' ? 'guides' : 'gidsen'}/`));
+      expectedSitemapLocs.push(`${SITE.baseUrl}/${lang}/`);
+      const metas = fragments(lang).map(parseFragment).map(({ meta }) => meta);
+      for (const type of ['guide', 'page']) {
+        const slugs = metas.filter(meta => meta.type === type).map(meta => meta.slug).sort();
+        const expectedPairIds = type === 'guide' ? expectedGuides : expectedPages;
+        assert.equal(slugs.length, expectedPairIds.length, `${lang} has every ${type} sitemap slug`);
+        for (const slug of slugs) {
+          const pathPrefix = type === 'guide' ? (lang === 'en' ? 'guides' : 'gidsen') : '';
+          const pathPart = pathPrefix ? `${pathPrefix}/${slug}` : slug;
+          expectedSitemapLocs.push(`${SITE.baseUrl}/${lang}/${pathPart}/`);
+        }
       }
     }
+    assert.deepEqual(sitemapLocs, expectedSitemapLocs.sort(),
+      'sitemap has the exact 24 guide, 6 page and 2 calculator URLs');
   } finally {
     fs.rmSync(outDir, { recursive: true, force: true });
   }
