@@ -23,10 +23,14 @@
  * Partner markers in fragment bodies:
  *   <!-- partners:cards ids="bunq,finom" -->  cards for these partners
  *   <!-- partners:table -->                   comparison table of all active partners
- *   Both sort by priority and leave out inactive partners. A link is paid (rel="sponsored") only
- *   when url is set and disclosureType is not "none"; otherwise it goes to fallbackUrl. A page
- *   with paid links gets one disclosure line, before its first partner block.
+ *   Any other comment that starts with "partner" fails the build. Both blocks sort by priority and
+ *   leave out inactive partners. A link is paid (rel="sponsored") only when url is set and
+ *   disclosureType is not "none"; otherwise it goes to fallbackUrl. Before its first partner block
+ *   a page gets one disclosure line (only with paid links) and one note with the ranking criteria,
+ *   including the rankingNote of the partners shown. A partner with verified: false shows
+ *   "prices not confirmed" instead of its check date.
  *   A hand-typed link to a partner's site fails the build: only markers follow partners.json.
+ *   Exception: a citation <a data-cite href="…">, which always gets rel="noopener".
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -49,9 +53,10 @@ const UI = {
     notFoundTitle: 'Page not found', notFoundText: 'This page does not exist (any more).',
     name: 'Name', feeFrom: 'Monthly fee from', freePlan: 'Free plan', englishApp: 'English app', bestFor: 'Best for',
     yes: 'Yes', no: 'No', visit: 'Visit', affiliateLabel: 'affiliate link', referralLabel: 'referral link',
-    checked: 'Checked on', commission: 'commission', commissionOrBonus: 'commission or referral bonus',
+    checked: 'Checked on', unverified: "Prices not confirmed — check the bank's website", commission: 'commission', commissionOrBonus: 'commission or referral bonus',
     disclosure: (what, names) => `We earn a ${what} from ${names} if you open an account via these links. It does not change our ranking criteria.`,
-    tableNote: date => `Ordered by our criteria: monthly cost, free plan, English app and features. Prices checked on ${date}; confirm them on the provider's own site.`
+    criteria: 'How we order these accounts: monthly cost first (the monthly fee, one-time fees you cannot avoid, then payment fees for our reference use: about 10 transfers and more than €2,500 sent per month), then a free plan, an English app and features. What a provider pays us does not count.',
+    tableNote: (date, partly) => `Prices checked on ${date}${partly ? ', except where a row says they are not confirmed' : ''}; confirm them on the provider's own site.`
   },
   nl: {
     lastChecked: 'Laatst gecontroleerd', related: 'Gerelateerde gidsen', faq: 'Veelgestelde vragen',
@@ -60,9 +65,10 @@ const UI = {
     notFoundTitle: 'Pagina niet gevonden', notFoundText: 'Deze pagina bestaat niet (meer).',
     name: 'Naam', feeFrom: 'Maandkosten vanaf', freePlan: 'Gratis pakket', englishApp: 'Engelstalige app', bestFor: 'Het beste voor',
     yes: 'Ja', no: 'Nee', visit: 'Bekijk', affiliateLabel: 'affiliatelink', referralLabel: 'doorverwijslink',
-    checked: 'Gecontroleerd op', commission: 'commissie', commissionOrBonus: 'commissie of een doorverwijsbonus',
+    checked: 'Gecontroleerd op', unverified: 'Prijzen niet bevestigd — controleer de website van de bank', commission: 'commissie', commissionOrBonus: 'commissie of een doorverwijsbonus',
     disclosure: (what, names) => `Wij ontvangen ${what} van ${names} als je via deze links een rekening opent. Dit verandert niets aan onze criteria voor de volgorde.`,
-    tableNote: date => `Volgorde volgens onze criteria: maandkosten, gratis pakket, Engelstalige app en functies. Prijzen gecontroleerd op ${date}; controleer ze op de site van de aanbieder.`
+    criteria: 'Zo bepalen we de volgorde: eerst de maandkosten (het maandbedrag, eenmalige kosten waar je niet onderuit komt en daarna de betaalkosten bij ons referentiegebruik: ongeveer 10 overschrijvingen en meer dan €2.500 verzonden per maand), dan een gratis pakket, een Engelstalige app en functies. Wat een aanbieder ons betaalt, telt niet mee.',
+    tableNote: (date, partly) => `Prijzen gecontroleerd op ${date}${partly ? ', behalve waar een rij zegt dat ze niet bevestigd zijn' : ''}; controleer ze op de site van de aanbieder.`
   }
 };
 
@@ -72,9 +78,16 @@ const CALC_PARAMS = {
   pension: 'number', uc: 'flag', sa: 'flag', mode: 'mode', field: 'field'
 };
 const DISCLOSURE_TYPES = ['affiliate', 'referral', 'none'];
-const PARTNER_MARKER = /<!--\s*partners?:([\s\S]*?)-->/g;
-// Directories under the root that hold source files: never an output directory.
-const SOURCE_DIRS = ['js', 'content', 'templates', 'tests', '.git'];
+// Every comment that starts with "partner", so a mistyped marker cannot vanish silently.
+// "|$" also catches a comment that is never closed.
+const PARTNER_COMMENT = /<!--\s*partner[\s\S]*?(?:-->|$)/gi;
+const TABLE_MARKER = /^<!--\s*partners:table\s*-->$/;
+const CARDS_MARKER = /^<!--\s*partners:cards\s+ids="([^"]*)"\s*-->$/;
+// A start tag of a link, and one attribute inside it. Quoted values may contain ">".
+const LINK_TAG = /<a(?=[\s/])(?:"[^"]*"|'[^']*'|[^"'>])*>/gi;
+const ATTRIBUTE = /([^\s"'>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g;
+// Paths under the root that hold source files: never an output directory, nor inside one.
+const SOURCE_PATHS = ['js', 'content', 'templates', 'tests', 'docs', '.git', '.github', 'partners.json', 'site.json'];
 // Result fields that are percentages: multiplier to get a percent number.
 const PERCENT_FIELDS = { effectiveTaxRate: 1, netMargin: 1, zvwRate: 100 };
 
@@ -268,7 +281,7 @@ function partnerProblems(p) {
   for (const key of ['fallbackUrl', 'sourceUrl']) {
     if (!isHttpsUrl(p[key])) problems.push(`${key} must be an https URL`);
   }
-  for (const key of ['active', 'freePlan', 'englishApp']) {
+  for (const key of ['active', 'verified', 'freePlan', 'englishApp']) {
     if (typeof p[key] !== 'boolean') problems.push(`${key} must be true or false`);
   }
   if (!Number.isFinite(p.priority)) problems.push('priority must be a number');
@@ -277,6 +290,7 @@ function partnerProblems(p) {
     const features = p.features?.[lang];
     if (!(Array.isArray(features) && features.length && features.every(isText))) problems.push(`features.${lang} must be a non-empty array of texts`);
     if (!isText(p.bestFor?.[lang])) problems.push(`bestFor.${lang} is required`);
+    if (p.rankingNote !== undefined && !isText(p.rankingNote?.[lang])) problems.push(`rankingNote.${lang} is required when rankingNote is set`);
   }
   if (!DISCLOSURE_TYPES.includes(p.disclosureType)) problems.push(`disclosureType must be one of ${DISCLOSURE_TYPES.join(', ')}`);
   if (!isRealDate(p.checkedAt)) problems.push('checkedAt must be a real date (YYYY-MM-DD)');
@@ -319,6 +333,8 @@ function partnerLink(p, text, lang) {
   return `<a data-partner="${p.id}" href="${escapeHtml(href)}" rel="${rel}" target="_blank">${escapeText(text)}</a>${label}`;
 }
 
+const unverifiedNote = lang => `<span class="partner-unverified">${escapeText(UI[lang].unverified)}</span>`;
+
 function partnerCards(partners, lang) {
   const ui = UI[lang];
   const yesNo = value => value ? ui.yes : ui.no;
@@ -333,7 +349,7 @@ function partnerCards(partners, lang) {
       '        </ul>',
       `        <p><strong>${ui.bestFor}:</strong> ${escapeText(p.bestFor[lang])}</p>`,
       `        <p>${partnerLink(p, `${ui.visit} ${p.name}`, lang)}</p>`,
-      `        <p class="text-xs text-slate-500" style="margin-bottom:0">${ui.checked} <time datetime="${p.checkedAt}">${formatDate(p.checkedAt, lang)}</time></p>`,
+      `        <p class="text-xs text-slate-500" style="margin-bottom:0">${p.verified ? `${ui.checked} <time datetime="${p.checkedAt}">${formatDate(p.checkedAt, lang)}</time>` : unverifiedNote(lang)}</p>`,
       '    </div>'
     ].join('\n')),
     '</div>'
@@ -343,16 +359,18 @@ function partnerCards(partners, lang) {
 function partnerTable(partners, lang) {
   const ui = UI[lang];
   const yesNo = value => value ? ui.yes : ui.no;
-  const oldest = partners.map(p => p.checkedAt).sort()[0];
+  const dates = partners.filter(p => p.verified).map(p => p.checkedAt).sort();
+  const note = dates.length ? ui.tableNote(formatDate(dates[0], lang), dates.length < partners.length) : '';
+  const unverified = p => p.verified ? '' : `<br><span class="text-xs text-slate-500">${unverifiedNote(lang)}</span>`;
   return [
     '<div class="partner-table my-4" data-partner-block="table" style="overflow-x:auto">',
     '    <table>',
     `        <thead><tr>${[ui.name, ui.feeFrom, ui.freePlan, ui.englishApp, ui.bestFor].map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead>`,
     '        <tbody>',
-    ...partners.map(p => `            <tr data-partner-row="${p.id}"><th scope="row">${partnerLink(p, p.name, lang)}</th><td>${formatFee(p.monthlyFeeFrom, lang)}</td><td>${yesNo(p.freePlan)}</td><td>${yesNo(p.englishApp)}</td><td>${escapeText(p.bestFor[lang])}</td></tr>`),
+    ...partners.map(p => `            <tr data-partner-row="${p.id}"><th scope="row">${partnerLink(p, p.name, lang)}</th><td>${formatFee(p.monthlyFeeFrom, lang)}${unverified(p)}</td><td>${yesNo(p.freePlan)}</td><td>${yesNo(p.englishApp)}</td><td>${escapeText(p.bestFor[lang])}</td></tr>`),
     '        </tbody>',
     '    </table>',
-    `    <p class="text-xs text-slate-500">${escapeText(ui.tableNote(formatDate(oldest, lang)))}</p>`,
+    ...(note ? [`    <p class="text-xs text-slate-500">${escapeText(note)}</p>`] : []),
     '</div>'
   ].join('\n');
 }
@@ -364,16 +382,23 @@ function disclosureLine(partners, lang) {
   return `<p class="partner-disclosure text-sm text-slate-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">${escapeText(ui.disclosure(what, names))}</p>`;
 }
 
+/** The ranking criteria, with the rankingNote of each partner shown on the page. */
+function criteriaNote(partners, lang) {
+  const text = [UI[lang].criteria, ...partners.filter(p => p.rankingNote).map(p => p.rankingNote[lang])].join(' ');
+  return `<p class="partner-criteria text-xs text-slate-600">${escapeText(text)}</p>`;
+}
+
 /**
  * Replaces the partner markers of one page body. \`partners\` is sorted by priority.
- * The disclosure line names the paid partners of all blocks on the page, once.
+ * The disclosure line (paid partners of all blocks) and the criteria note come once per page,
+ * before the first block that shows a partner.
  */
 function renderPartners(body, lang, partners) {
   const known = new Set(partners.map(p => p.id));
   const active = partners.filter(p => p.active);
-  const blocks = [...body.matchAll(PARTNER_MARKER)].map(([marker, inner]) => {
-    if (/^<!--\s*partners:table\s*-->$/.test(marker)) return { type: 'table', list: active };
-    const cards = /^<!--\s*partners:cards\s+ids="([^"]*)"\s*-->$/.exec(marker);
+  const blocks = [...body.matchAll(PARTNER_COMMENT)].map(([marker]) => {
+    if (TABLE_MARKER.test(marker)) return { type: 'table', list: active };
+    const cards = CARDS_MARKER.exec(marker);
     const ids = cards ? cards[1].split(',').map(id => id.trim()).filter(Boolean) : [];
     if (!ids.length) throw new BuildError(`bad partner marker ${marker} (use <!-- partners:cards ids="a,b" --> or <!-- partners:table -->)`);
     for (const id of ids) {
@@ -381,34 +406,73 @@ function renderPartners(body, lang, partners) {
     }
     return { type: 'cards', list: active.filter(p => ids.includes(p.id)) };
   });
-  const shown = new Set(blocks.flatMap(b => b.list));
-  const paid = active.filter(p => shown.has(p) && isPaid(p));
-  let disclosure = paid.length ? disclosureLine(paid, lang) + '\n' : '';
+  const used = new Set(blocks.flatMap(b => b.list));
+  const shown = active.filter(p => used.has(p));
+  const paid = shown.filter(isPaid);
+  let intro = shown.length
+    ? [...(paid.length ? [disclosureLine(paid, lang)] : []), criteriaNote(shown, lang)].join('\n') + '\n'
+    : '';
   let index = 0;
-  return body.replace(PARTNER_MARKER, () => {
+  return body.replace(PARTNER_COMMENT, () => {
     const { type, list } = blocks[index++];
     if (!list.length) return '';
-    const html = disclosure + (type === 'table' ? partnerTable(list, lang) : partnerCards(list, lang));
-    disclosure = '';
+    const html = intro + (type === 'table' ? partnerTable(list, lang) : partnerCards(list, lang));
+    intro = '';
     return html;
   });
 }
 
 const hostOf = url => url.hostname.replace(/\.$/, '').replace(/^www\./, '');
 
-/** Fails on a typed link to a partner's site (also inactive partners): it would not follow partners.json. */
-function assertNoPartnerLinks(body, partners) {
-  for (const [, double, single, bare] of body.matchAll(/\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/gi)) {
-    const href = (double ?? single ?? bare).trim();
-    let target;
-    try { target = new URL(href, 'https://relative.invalid'); } catch { continue; }
-    if (target.protocol !== 'https:' && target.protocol !== 'http:') continue;
-    const host = hostOf(target);
-    const partner = partners.find(p => [p.fallbackUrl, p.url].filter(Boolean)
-      .map(url => hostOf(new URL(url)))
-      .some(own => host === own || host.endsWith(`.${own}`)));
-    if (partner) throw new BuildError(`link to partner "${partner.id}" (${href}): use a partners marker`);
+/** The partner (also an inactive one) whose site \`href\` points to, or undefined. */
+function partnerOfHref(href, partners) {
+  let target;
+  try { target = new URL(href, 'https://relative.invalid'); } catch { return undefined; }
+  if (target.protocol !== 'https:' && target.protocol !== 'http:') return undefined;
+  const host = hostOf(target);
+  return partners.find(p => [p.fallbackUrl, p.url].filter(Boolean)
+    .map(url => hostOf(new URL(url)))
+    .some(own => host === own || host.endsWith(`.${own}`)));
+}
+
+/** The attributes of a link start tag: { name (lower case), value, source }. */
+function linkAttributes(tag) {
+  return [...tag.slice(2, -1).matchAll(ATTRIBUTE)].map(([source, name, double, single, bare]) => (
+    { name: name.toLowerCase(), value: (double ?? single ?? bare ?? '').trim(), source }
+  ));
+}
+
+/**
+ * Fails on a typed link to a partner's site: it would not follow partners.json. A citation
+ * (<a data-cite …>) is allowed and gets rel="noopener" in place of any typed rel. Returns the body.
+ */
+function checkPartnerLinks(body, partners) {
+  const out = [];
+  const unchecked = []; // everything except the accepted citations
+  let pos = 0;
+  for (const m of body.matchAll(LINK_TAG)) {
+    const attributes = linkAttributes(m[0]);
+    if (!attributes.some(a => a.name === 'data-cite')) continue;
+    const href = attributes.find(a => a.name === 'href')?.value;
+    const partner = href === undefined ? undefined : partnerOfHref(href, partners);
+    if (!partner) continue;
+    // Compared with every partner: affiliate networks share one tracking host.
+    const target = new URL(href.replace(/&amp;/g, '&'), 'https://relative.invalid').href;
+    const paid = partners.find(p => p.url && new URL(p.url).href === target);
+    if (paid) throw new BuildError(`data-cite link to the affiliate url of partner "${paid.id}" (${href}): use a partners marker`);
+    const kept = attributes.filter(a => a.name !== 'rel').map(a => a.source);
+    const before = body.slice(pos, m.index);
+    out.push(before, `<a ${kept.join(' ')} rel="noopener">`);
+    unchecked.push(before);
+    pos = m.index + m[0].length;
   }
+  const rest = body.slice(pos);
+  for (const [, double, single, bare] of [...unchecked, rest].join(' ').matchAll(/\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/gi)) {
+    const href = (double ?? single ?? bare).trim();
+    const partner = partnerOfHref(href, partners);
+    if (partner) throw new BuildError(`link to partner "${partner.id}" (${href}): use a partners marker, or <a data-cite …> for a citation`);
+  }
+  return out.join('') + rest;
 }
 
 /** Device and inode of an existing path: equal for symlinks and for other spellings of one directory. */
@@ -429,10 +493,12 @@ function isInside(child, parent) {
   });
 }
 
-/** The output directory is removed on every build, so it must not hold any source. */
-function assertSafeOutDir(out, root, content) {
-  const unsafe = isInside(root, out) || isInside(content, out)
-    || [...SOURCE_DIRS.map(dir => path.join(root, dir)), content].some(dir => isInside(out, dir));
+/** The output directory is removed on every build, so it must not be or hold any source. */
+function assertSafeOutDir(out, root, content, partnersPath) {
+  const sources = [...SOURCE_PATHS.map(name => path.join(root, name)), content, partnersPath];
+  const unsafe = (fs.existsSync(out) && !fs.statSync(out).isDirectory())
+    || [root, content, partnersPath].some(source => isInside(source, out))
+    || sources.some(source => isInside(out, source));
   if (unsafe) throw new Error(`refusing to use ${out} as output directory (it would delete source files)`);
 }
 
@@ -486,7 +552,8 @@ export async function build({ root = process.cwd(), contentDir = 'content', outD
   root = path.resolve(root);
   const out = path.resolve(root, outDir);
   const content = path.resolve(root, contentDir);
-  assertSafeOutDir(out, root, content);
+  const partnersPath = path.resolve(root, partnersFile);
+  assertSafeOutDir(out, root, content, partnersPath);
 
   const site = JSON.parse(fs.readFileSync(path.join(root, 'site.json'), 'utf8'));
   const baseUrl = String(site.baseUrl || '').replace(/\/+$/, '');
@@ -504,7 +571,7 @@ export async function build({ root = process.cwd(), contentDir = 'content', outD
   const warnings = [];
   if (!contactEmail) warnings.push('site.json contactEmail is empty: contact lines and blocks are left out');
 
-  const partners = readPartners(path.resolve(root, partnersFile), partnersFile, errors);
+  const partners = readPartners(partnersPath, partnersFile, errors);
 
   // ---- pages -------------------------------------------------------------------------------
   const pages = [];
@@ -552,7 +619,7 @@ export async function build({ root = process.cwd(), contentDir = 'content', outD
       if (page.body !== undefined) {
         page.body = renderPlaceholders(page.body, ctx);
         if (partners) {
-          assertNoPartnerLinks(page.body, partners); // before the markers add their own links
+          page.body = checkPartnerLinks(page.body, partners); // before the markers add their own links
           page.body = renderPartners(page.body, page.lang, partners);
         }
       }

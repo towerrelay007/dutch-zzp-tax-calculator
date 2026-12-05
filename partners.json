@@ -5,6 +5,7 @@
     "url": "",
     "fallbackUrl": "https://qonto.com/nl",
     "active": true,
+    "verified": true,
     "priority": 1,
     "monthlyFeeFrom": 0,
     "freePlan": true,
@@ -39,6 +40,7 @@
     "url": "",
     "fallbackUrl": "https://www.bunq.com/nl-nl/business",
     "active": true,
+    "verified": true,
     "priority": 2,
     "monthlyFeeFrom": 0,
     "freePlan": true,
@@ -75,6 +77,7 @@
     "url": "",
     "fallbackUrl": "https://finom.co/nl-nl/business-account/",
     "active": true,
+    "verified": false,
     "priority": 3,
     "monthlyFeeFrom": 0,
     "freePlan": true,
@@ -99,6 +102,10 @@
       "en": "Starters who send less than €2,500 a month",
       "nl": "Starters die minder dan €2.500 per maand overmaken"
     },
+    "rankingNote": {
+      "en": "Finom is free below €2,500 sent per month, so at that use it can be the cheaper choice.",
+      "nl": "Finom is gratis onder €2.500 verzonden per maand; bij dat gebruik kan het de goedkopere keuze zijn."
+    },
     "disclosureType": "affiliate",
     "sourceUrl": "https://finom.co/nl-nl/pricing/",
     "checkedAt": "2026-12-05"
@@ -109,6 +116,7 @@
     "url": "",
     "fallbackUrl": "https://wise.com/nl/business/",
     "active": true,
+    "verified": true,
     "priority": 4,
     "monthlyFeeFrom": 0,
     "freePlan": false,
@@ -143,6 +151,7 @@
     "url": "",
     "fallbackUrl": "https://www.revolut.com/nl-NL/business/",
     "active": true,
+    "verified": true,
     "priority": 5,
     "monthlyFeeFrom": 10,
     "freePlan": false,

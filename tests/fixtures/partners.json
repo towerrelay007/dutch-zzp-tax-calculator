@@ -5,6 +5,7 @@
     "monthlyFeeFrom": 7.99, "freePlan": false, "englishApp": true,
     "features": { "en": ["Alpha feature <one> & two"], "nl": ["Alpha functie <een> & twee"] },
     "bestFor": { "en": "Alpha best for", "nl": "Alpha het beste voor" },
+    "verified": true,
     "disclosureType": "affiliate", "sourceUrl": "https://alpha.example.com/pricing", "checkedAt": "2026-12-05"
   },
   {
@@ -13,6 +14,8 @@
     "monthlyFeeFrom": 0, "freePlan": true, "englishApp": false,
     "features": { "en": ["Beta feature"], "nl": ["Beta functie"] },
     "bestFor": { "en": "Beta best for", "nl": "Beta het beste voor" },
+    "verified": false,
+    "rankingNote": { "en": "Beta Bank is free below €2,500 sent per month.", "nl": "Beta Bank is gratis onder €2.500 verzonden per maand." },
     "disclosureType": "affiliate", "sourceUrl": "https://beta.example.com/pricing", "checkedAt": "2026-12-05"
   },
   {
@@ -21,6 +24,8 @@
     "monthlyFeeFrom": 0, "freePlan": true, "englishApp": true,
     "features": { "en": ["Gamma feature"], "nl": ["Gamma functie"] },
     "bestFor": { "en": "Gamma best for", "nl": "Gamma het beste voor" },
+    "verified": true,
+    "rankingNote": { "en": "Gamma Bank is free below €2,500 sent per month.", "nl": "Gamma Bank is gratis onder €2.500 verzonden per maand." },
     "disclosureType": "affiliate", "sourceUrl": "https://gamma.example.com/pricing", "checkedAt": "2026-12-05"
   },
   {
@@ -29,6 +34,7 @@
     "monthlyFeeFrom": 10, "freePlan": false, "englishApp": true,
     "features": { "en": ["Delta feature"], "nl": ["Delta functie"] },
     "bestFor": { "en": "Delta best for", "nl": "Delta het beste voor" },
+    "verified": true,
     "disclosureType": "none", "sourceUrl": "https://delta.example.com/pricing", "checkedAt": "2026-12-05"
   },
   {
@@ -37,6 +43,7 @@
     "monthlyFeeFrom": 15, "freePlan": false, "englishApp": true,
     "features": { "en": ["Epsilon feature"], "nl": ["Epsilon functie"] },
     "bestFor": { "en": "Epsilon best for", "nl": "Epsilon het beste voor" },
+    "verified": true,
     "disclosureType": "affiliate", "sourceUrl": "https://epsilon.example.com/pricing", "checkedAt": "2026-12-05"
   }
 ]

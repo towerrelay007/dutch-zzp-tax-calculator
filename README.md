@@ -65,25 +65,32 @@ Partners are ordered by `priority` (lowest first, each number used once). We set
 3. **English app:** the app is available in English.
 4. **Features for a ZZP'er:** accounts, IBAN, cards, included payments, invoicing, deposit protection and whether an eenmanszaak is clearly accepted.
 
-Current order (checked 2026-12-05):
+The current order and the data are in `partners.json`.
 
-| Priority | Partner | Why here |
-| :--- | :--- | :--- |
-| 1 | Qonto | No monthly fee, 5 transfers included then €0.20, Dutch IBAN and invoicing |
-| 2 | bunq | No monthly fee, but €0.13 per instant transfer from the first one; 3 accounts, Dutch deposit guarantee |
-| 3 | Finom | No monthly fee and free up to €2,500 sent a month, then 0.3% (max €150 per transfer) |
-| 4 | Wise Business | No monthly fee, but a one-time €60 fee; not a bank |
-| 5 | Revolut Business | €10 a month, no free plan |
+Every page with cards or a table shows these criteria, with the reference use, before the first block. A partner whose position depends on that use gets a `rankingNote`, which the page adds to the criteria (for example: Finom is free below €2,500 sent per month). The criteria text itself is in `build.js` (`UI.en.criteria`, `UI.nl.criteria`): keep it equal to this section.
 
 ### Fields
 - `url`: your approved affiliate or referral link. Empty until a program approves you.
 - `fallbackUrl`: the provider's public business page, used while `url` is empty.
 - `disclosureType`: `affiliate`, `referral` or `none` (`none` always uses `fallbackUrl`).
 - `active`: `false` hides the partner everywhere.
+- `verified`: `true` only if you read the data on the provider's own page. With `false`, the card and the table row show "Prices not confirmed — check the bank's website" instead of the check date.
+- `priority`: the position in the ranking; lowest first, each number once.
+- `rankingNote` (optional, `en` and `nl`): a sentence added to the on-page criteria note when the partner is shown.
 - `monthlyFeeFrom` (euros), `freePlan`, `englishApp`, `features` and `bestFor` (both `en` and `nl`).
-- `sourceUrl`, `checkedAt`: where and when you checked the data. Update both when you change a value.
+- `sourceUrl`, `checkedAt`: where and when you checked the data. Update both when you change a value, and set `verified`.
 
-A link built from `url` gets `rel="sponsored noopener"`, a visible label, and its page gets one disclosure line that names the paid brands. To add a link: paste it into `url` and rebuild. Do not type bank links into fragments: the build fails on a link to a partner's site, because it would not follow `partners.json`. Use a marker.
+A link built from `url` gets `rel="sponsored noopener"`, a visible label, and its page gets one disclosure line that names the paid brands. To add a link: paste it into `url` and rebuild.
+
+Do not type bank links into fragments: the build fails on a link to a partner's site, because it would not follow `partners.json`. Use a marker. The exception is a citation of a source:
+
+```html
+<a data-cite href="https://www.bunq.com/nl-nl/documents/pricing-sheet">bunq pricing sheet</a>
+```
+
+A citation always renders with `rel="noopener"` and is never sponsored. It cannot point to a partner's affiliate `url`.
+
+Any HTML comment that starts with `partner` but is not one of the two markers fails the build.
 
 ---
 

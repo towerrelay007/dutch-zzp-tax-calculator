@@ -549,7 +549,10 @@ test('invalid partners.json fails the build and keeps the old output', async () 
     [change('alpha', { monthlyFeeFrom: '0' }), /monthlyFeeFrom/],
     [change('alpha', { bestFor: { en: 'x' } }), /bestFor\.nl/],
     [change('alpha', { features: { en: ['x'], nl: [] } }), /features\.nl/],
-    [change('alpha', { active: 'yes' }), /active must be true or false/]
+    [change('alpha', { active: 'yes' }), /active must be true or false/],
+    [change('alpha', { verified: undefined }), /verified must be true or false/],
+    [change('alpha', { verified: 'no' }), /verified must be true or false/],
+    [change('alpha', { rankingNote: { en: 'x' } }), /rankingNote\.nl/]
   ];
   for (const [list, message] of cases) {
     await assert.rejects(build({ root: ROOT, contentDir: FIXTURES, partnersFile: partnersFileWith(list), outDir, now: NOW }), message);
@@ -558,44 +561,141 @@ test('invalid partners.json fails the build and keeps the old output', async () 
   assert.ok(fs.existsSync(path.join(outDir, 'keep.txt')), 'a failed build does not remove the output');
 });
 
+const realPartners = () => JSON.parse(read(ROOT, 'partners.json'));
+
+// Only shape and invariants: the owner edits urls, prices, dates and priorities in this file,
+// and a normal edit must not block the deployment.
 test('real partners.json is valid', async () => {
-  const list = JSON.parse(read(ROOT, 'partners.json'));
-  assert.deepEqual(list.map(p => p.id).sort(), ['bunq', 'finom', 'qonto', 'revolut', 'wise']);
-  const fields = ['id', 'name', 'url', 'fallbackUrl', 'active', 'priority', 'monthlyFeeFrom', 'freePlan', 'englishApp',
+  const list = realPartners();
+  assert.ok(Array.isArray(list) && list.length > 0);
+  const fields = ['id', 'name', 'url', 'fallbackUrl', 'active', 'verified', 'priority', 'monthlyFeeFrom', 'freePlan', 'englishApp',
     'features', 'bestFor', 'disclosureType', 'sourceUrl', 'checkedAt'];
+  const isHttps = v => new URL(v).protocol === 'https:';
   for (const p of list) {
-    assert.deepEqual(Object.keys(p).sort(), [...fields].sort(), p.id);
-    assert.equal(p.url, '', `${p.id}: the owner pastes approved links later`);
-    assert.match(p.fallbackUrl, /^https:\/\//);
-    assert.match(p.sourceUrl, /^https:\/\//);
-    assert.equal(p.checkedAt, '2026-12-05');
-    assert.equal(typeof p.monthlyFeeFrom, 'number');
-    assert.equal(typeof p.freePlan, 'boolean');
-    assert.equal(typeof p.englishApp, 'boolean');
-    assert.ok(['affiliate', 'referral', 'none'].includes(p.disclosureType));
+    for (const field of fields) assert.ok(field in p, `${p.id}: ${field}`);
+    assert.ok(p.url === '' || isHttps(p.url), `${p.id} url`);
+    assert.ok(isHttps(p.fallbackUrl) && isHttps(p.sourceUrl), `${p.id} fallbackUrl and sourceUrl`);
+    assert.match(p.checkedAt, /^\d{4}-\d{2}-\d{2}$/);
+    assert.ok(new Date(`${p.checkedAt}T00:00:00Z`).toISOString().startsWith(p.checkedAt), `${p.id} checkedAt is a real date`);
+    assert.equal(typeof p.verified, 'boolean');
     for (const lang of ['en', 'nl']) {
       assert.ok(p.features[lang].length > 0 && p.features[lang].every(f => f.trim()), `${p.id} features ${lang}`);
       assert.ok(p.bestFor[lang].trim(), `${p.id} bestFor ${lang}`);
     }
   }
+  assert.equal(new Set(list.map(p => p.id)).size, list.length, 'ids are unique');
   assert.equal(new Set(list.map(p => p.priority)).size, list.length, 'priorities are unique');
-  // Payment fees of the free plans are on the card, so "free" does not mislead.
-  const features = id => list.find(p => p.id === id).features;
-  assert.ok(features('bunq').en.some(f => f.includes('€0.13')) && features('bunq').nl.some(f => f.includes('€0,13')));
-  assert.ok(features('finom').en.some(f => f.includes('0.3%')) && features('finom').nl.some(f => f.includes('0,3%')));
-  assert.deepEqual([...list].sort((a, b) => a.priority - b.priority).map(p => p.id), ['qonto', 'bunq', 'finom', 'wise', 'revolut']);
-  // The build accepts the real file; with every url empty there is no sponsored link and no disclosure.
-  const outDir = tmp('dist');
-  const body = '<!-- partners:cards ids="bunq,finom,qonto,wise,revolut" -->\n<!-- partners:table -->';
-  await build({ root: ROOT, contentDir: contentDir(guidePair(body, body)), outDir, now: NOW });
-  for (const file of ['en/guides/guide-a/index.html', 'nl/gidsen/gids-a/index.html']) {
+  // The build accepts the real file as it is.
+  const body = '<!-- partners:table -->';
+  await build({ root: ROOT, contentDir: contentDir(guidePair(body, body)), outDir: tmp('dist'), now: NOW });
+  assert.match(read(ROOT, 'README.md'), /^## .*Partners/m);
+});
+
+test('a copy of the real file: empty urls give no sponsored link, a pasted url gives one', async () => {
+  const empty = realPartners().map(p => ({ ...p, url: '', active: true }));
+  const body = `<!-- partners:cards ids="${empty.map(p => p.id).join(',')}" -->\n<!-- partners:table -->`;
+  const before = await buildBankPage(body, partnersFileWith(empty));
+  for (const [lang, html] of Object.entries(before)) {
+    assert.equal(partnerLinks(html).length, 2 * empty.length, lang);
+    assert.ok(partnerLinks(html).every(l => l.rel === 'noopener'), lang);
+    assert.ok(!/sponsored/.test(html), lang);
+    assert.deepEqual(disclosures(html), []);
+    for (const p of empty.filter(x => x.rankingNote)) assert.ok(decode(html).includes(p.rankingNote[lang]), `${p.id} rankingNote ${lang}`);
+  }
+  const url = 'https://track.example.com/owner-link';
+  const pasted = empty.map((p, i) => i === 0 ? { ...p, url, disclosureType: 'affiliate' } : p);
+  const after = await buildBankPage(body, partnersFileWith(pasted));
+  for (const html of Object.values(after)) {
+    const own = partnerLinks(html).filter(l => l.id === pasted[0].id);
+    assert.equal(own.length, 2);
+    assert.ok(own.every(l => l.href === url && l.rel === 'sponsored noopener'));
+    assert.equal(disclosures(html).length, 1);
+  }
+});
+
+const UNVERIFIED = { en: "Prices not confirmed — check the bank's website", nl: 'Prijzen niet bevestigd — controleer de website van de bank' };
+const cardOf = (html, id) => new RegExp(`data-partner-card="${id}">[\\s\\S]*?\\n    </div>`).exec(html)[0];
+const rowOf = (html, id) => new RegExp(`<tr data-partner-row="${id}">.*</tr>`).exec(html)[0];
+
+test('an unverified partner shows "prices not confirmed" instead of the check date', async () => {
+  const { outDir } = await fixtureSite();
+  for (const [file, lang] of [[BANK_PAGES[0], 'en'], [BANK_PAGES[1], 'nl']]) {
     const html = read(outDir, file);
-    assert.equal(partnerLinks(html).length, 10, file);
-    assert.ok(partnerLinks(html).every(l => l.rel === 'noopener'), file);
-    assert.ok(!/sponsored/.test(html), file);
+    for (const block of [cardOf(html, 'beta'), rowOf(html, 'beta')]) {
+      assert.ok(block.includes(UNVERIFIED[lang]), `${file}: beta is unverified`);
+      assert.ok(!block.includes('<time'), `${file}: no check date for beta`);
+    }
+    for (const block of [cardOf(html, 'alpha'), rowOf(html, 'alpha')]) assert.ok(!block.includes(UNVERIFIED[lang]), file);
+    assert.ok(cardOf(html, 'alpha').includes('<time datetime="2026-12-05">'), file);
+  }
+  // The table note does not claim a check for the unverified rows, and a table without any verified row still builds.
+  assert.match(read(outDir, BANK_PAGES[0]), /Prices checked on 5 December 2026, except where a row says they are not confirmed/);
+  const none = await buildBankPage('<!-- partners:table -->', partnersFileWith(fixturePartners().map(p => ({ ...p, verified: false }))));
+  assert.ok(none.en.includes(UNVERIFIED.en) && !none.en.includes('Prices checked on'));
+  assert.ok(none.nl.includes(UNVERIFIED.nl) && !none.nl.includes('Prijzen gecontroleerd op'));
+});
+
+const criteriaNotes = html => [...html.matchAll(/<p class="partner-criteria[^"]*">([\s\S]*?)<\/p>/g)].map(m => decode(m[1]));
+
+test('cards and tables come with the ranking criteria, including the reference use', async () => {
+  const cards = await buildBankPage('<!-- partners:cards ids="alpha" -->');
+  const table = await buildBankPage('<!-- partners:table -->');
+  const both = await buildBankPage('<!-- partners:cards ids="alpha" -->\n<!-- partners:table -->');
+  for (const page of [cards, table, both]) {
+    for (const [lang, patterns] of [
+      ['en', [/payment fees/, /about 10 transfers and more than €2,500 sent per month/]],
+      ['nl', [/betaalkosten/, /ongeveer 10 overschrijvingen en meer dan €2\.500 verzonden per maand/]]
+    ]) {
+      assert.equal(criteriaNotes(page[lang]).length, 1, `${lang}: one note per page`);
+      for (const pattern of patterns) assert.match(criteriaNotes(page[lang])[0], pattern);
+      assert.ok(page[lang].indexOf('class="partner-criteria') < page[lang].indexOf('data-partner-block='), 'before the first block');
+    }
+  }
+  // A partner's own rankingNote is part of the note, only on pages that show the partner.
+  assert.ok(!criteriaNotes(cards.en)[0].includes('Beta Bank'));
+  assert.ok(criteriaNotes(table.en)[0].includes('Beta Bank is free below €2,500 sent per month.'));
+  assert.ok(criteriaNotes(table.nl)[0].includes('Beta Bank is gratis onder €2.500 verzonden per maand.'));
+  // No visible block, no note.
+  const empty = await buildBankPage('<!-- partners:cards ids="gamma" -->');
+  assert.deepEqual(criteriaNotes(empty.en), []);
+});
+
+test('a data-cite link to a partner is allowed and never sponsored', async () => {
+  const page = await buildBankPage([
+    '<p><a data-cite href="https://alpha.example.com/pricing">source</a>',
+    '<a href="https://help.beta.example.com/a" rel="sponsored" data-cite="fees" title="a > b" target="_blank">help</a>',
+    "<a data-cite rel=sponsored href='https://gamma.example.com/x'>old</a></p>"
+  ].join('\n'));
+  for (const html of Object.values(page)) {
+    const cites = [...html.matchAll(/<a\b(?:"[^"]*"|'[^']*'|[^"'>])*>/g)].map(m => m[0]).filter(tag => /\sdata-cite/.test(tag));
+    assert.equal(cites.length, 3);
+    for (const tag of cites) {
+      assert.deepEqual(tag.match(/\srel=[^\s>]+/g), [' rel="noopener"'], tag);
+      assert.ok(!/sponsored/.test(tag), tag);
+    }
+    assert.ok(cites[1].includes('title="a > b"') && cites[1].includes('target="_blank"'), 'other attributes are kept');
     assert.deepEqual(disclosures(html), []);
   }
-  assert.match(read(ROOT, 'README.md'), /^## .*Partners/m);
+  for (const [body, message] of [
+    // The paid link must come from a marker: a citation would print it without the sponsored label.
+    [`<a data-cite href="${partner('alpha').url}">x</a>`, /data-cite.*affiliate url of partner "alpha"/],
+    [`<a data-cite href="${partner('alpha').url.replace('&', '&amp;')}">x</a>`, /data-cite.*affiliate url of partner "alpha"/],
+    ['<a data-citex href="https://alpha.example.com/">x</a>', /link to partner "alpha"/],
+    ['<a title="data-cite" href="https://alpha.example.com/">x</a>', /link to partner "alpha"/],
+    ['<area data-cite href="https://alpha.example.com/">', /link to partner "alpha"/],
+    ['<a data-cite href="https://alpha.example.com/a">ok</a> <a href="https://alpha.example.com/b">no</a>', /link to partner "alpha"/]
+  ]) {
+    await assert.rejects(buildBankPage(body), message, body);
+  }
+});
+
+test('a comment that starts with "partner" must be a valid marker', async () => {
+  for (const body of ['<!-- partners table -->', '<!-- Partners:table -->', '<!--PARTNERS:table-->', '<!-- partners -->',
+    '<!-- partner cards ids="alpha" -->', '<!--\n  partners:cards ids="alpha" extra -->', '<!-- partners:table all -->', '<p>x</p>\n<!-- partners:table']) {
+    await assert.rejects(buildBankPage(body), /bad partner marker/, body);
+  }
+  const ok = await buildBankPage('<!--partners:table-->\n<!-- a note about partners -->');
+  assert.ok(ok.en.includes('data-partner-block="table"') && ok.en.includes('<!-- a note about partners -->'));
 });
 
 // ---------------------------------------------------------------------------
@@ -641,6 +741,24 @@ test('build refuses an outDir that would delete source', async () => {
   assert.ok(fs.existsSync(path.join(root, 'dist/en/index.html')));
 });
 
+test('build refuses an outDir that is a file, docs, .github or a data file', async () => {
+  for (const outDir of ['notes.txt', 'favicon.svg', 'partners.json', 'site.json', 'docs', 'docs/sub', '.github', 'data']) {
+    const root = tempRoot({});
+    for (const dir of ['docs', '.github', 'data']) fs.mkdirSync(path.join(root, dir));
+    for (const file of ['notes.txt', 'docs/keep.txt', '.github/keep.txt']) fs.writeFileSync(path.join(root, file), 'x');
+    fs.copyFileSync(path.join(root, 'partners.json'), path.join(root, 'data/banks.json'));
+    const partnersFile = outDir === 'data' ? 'data/banks.json' : 'partners.json';
+    await assert.rejects(build({ root, outDir, partnersFile, now: NOW }), /refusing to use .* as output directory/, outDir);
+    for (const file of ['notes.txt', 'favicon.svg', 'partners.json', 'site.json', 'docs/keep.txt', '.github/keep.txt', 'data/banks.json']) {
+      assert.ok(fs.statSync(path.join(root, file)).isFile(), `${outDir}: ${file} is untouched`);
+    }
+  }
+  // The names are guarded even before they exist.
+  for (const outDir of ['docs', '.github']) {
+    await assert.rejects(build({ root: tempRoot({}), outDir, now: NOW }), /refusing to use/, outDir);
+  }
+});
+
 test('calculator template has no UI text without a translation key', () => {
   const html = read(ROOT, 'templates/calculator.html').replace(/<!--[\s\S]*?-->/g, '').replace(/<script\b[\s\S]*?<\/script>/g, '');
   const stack = [];
@@ -678,18 +796,18 @@ test('/nl/ calculator HTML has no English UI text, attributes included', async (
 });
 
 test('a hand-typed link to a partner fails the build, also for an inactive partner', async () => {
-  // bunq is in the real partners.json; gamma is the inactive fixture partner.
-  for (const [href, id, partnersFile] of [
-    ['https://www.bunq.com/nl-nl/business', 'bunq', 'partners.json'],
-    ['https://bunq.com/en-nl', 'bunq', 'partners.json'],
-    ['//help.bunq.com/en/articles/x', 'bunq', 'partners.json'],
-    ['https://gamma.example.com/business', 'gamma', PARTNERS],
-    ['HTTPS://WWW.Gamma.Example.com/other', 'gamma', PARTNERS]
+  // alpha is an active fixture partner, gamma the inactive one.
+  for (const [href, id] of [
+    ['https://www.alpha.example.com/business', 'alpha'],
+    ['https://alpha.example.com/en-nl', 'alpha'],
+    ['//help.alpha.example.com/en/articles/x', 'alpha'],
+    ['https://gamma.example.com/business', 'gamma'],
+    ['HTTPS://WWW.Gamma.Example.com/other', 'gamma']
   ]) {
     for (const body of [`<p><a href="${href}">x</a></p>`, `<p><a href='${href}'>x</a></p>`]) {
-      await assert.rejects(buildBankPage(body, partnersFile), new RegExp(`link to partner "${id}".*use a partners marker`), body);
+      await assert.rejects(buildBankPage(body), new RegExp(`link to partner "${id}".*use a partners marker`), body);
     }
   }
   // Other sites stay allowed, also when the host only ends in the same letters.
-  await buildBankPage('<p><a href="https://www.belastingdienst.nl/">a</a> <a href="https://notbunq.com/">b</a> <a href="mailto:a@bunq.com">c</a></p>', 'partners.json');
+  await buildBankPage('<p><a href="https://www.belastingdienst.nl/">a</a> <a href="https://notalpha.example.com/">b</a> <a href="mailto:a@alpha.example.com">c</a></p>');
 });
