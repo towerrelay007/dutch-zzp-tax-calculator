@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { TAX_CONFIG } from '../js/tax-engine.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CONTENT = path.join(ROOT, 'content');
@@ -43,6 +44,55 @@ function hrefs(html) {
   return [...html.matchAll(/<a\b[^>]*\bhref\s*=\s*(["'])(.*?)\1/gi)].map(match => match[2]);
 }
 
+const ENGINE_VALUES = Object.values(TAX_CONFIG).flatMap(config => Object.entries(config)
+  .filter(([key, value]) => key !== 'year' && typeof value === 'number')
+  .map(([key, value]) => ({ key, value })));
+
+function escaped(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function numberFormats(value) {
+  const digits = String(value);
+  const [whole, fraction] = digits.split('.');
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const dotted = grouped.replace(/,/g, '.');
+  return [...new Set([digits, grouped, dotted])];
+}
+
+function engineValuePatterns() {
+  const patterns = new Set();
+  for (const { key, value } of ENGINE_VALUES) {
+    if (/^r[1-3]$|Rate$/.test(key)) {
+      const percentage = Number((value * 100).toFixed(4));
+      const decimals = String(percentage).split('.')[1]?.length || 0;
+      for (let places = decimals; places <= Math.max(2, decimals); places += 1) {
+        const rendered = percentage.toFixed(places);
+        patterns.add(`${escaped(rendered).replace('\\.', '[.,]')}\\s*%`);
+      }
+    } else {
+      for (const formatted of numberFormats(value)) {
+        patterns.add(`€\\s*${escaped(formatted)}\\b(?!\\d|[.,]\\d)`);
+        if (formatted !== String(value)) {
+          patterns.add(`(?<![\\d.,])${escaped(formatted)}\\b(?!\\d|[.,]\\d)`);
+        }
+      }
+    }
+  }
+  return [...patterns].map(pattern => new RegExp(pattern, 'i'));
+}
+
+const ENGINE_VALUE_PATTERNS = engineValuePatterns();
+
+function handTypedEngineValue(text) {
+  const withoutPlaceholders = text.replace(/{{[\s\S]*?}}/g, ' ');
+  return ENGINE_VALUE_PATTERNS.find(pattern => pattern.test(withoutPlaceholders));
+}
+
+test('no hand-typed engine values catches a rate fixture', () => {
+  assert.ok(handTypedEngineValue('The MKB rate is 12,7%.'), 'fixture must be rejected');
+});
+
 for (const lang of LANGUAGES) {
   test(`content fragments in ${lang} follow the content contract`, () => {
     const seenPairIds = new Set();
@@ -55,6 +105,8 @@ for (const lang of LANGUAGES) {
 
       const allText = `${JSON.stringify(meta)} ${body}`.toLowerCase();
       for (const phrase of BANNED) assert.equal(allText.includes(phrase), false, `${fragment.file}: banned phrase "${phrase}"`);
+      assert.equal(handTypedEngineValue(`${JSON.stringify(meta)} ${body}`), undefined,
+        `${fragment.file}: no hand-typed engine values`);
 
       if (meta.type !== 'guide') continue;
       assert.ok(meta.lastChecked, `${fragment.file}: guide needs lastChecked`);
