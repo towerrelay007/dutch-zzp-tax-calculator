@@ -39,6 +39,10 @@ function plainText(html) {
   return html.replace(/{{[\s\S]*?}}/g, ' ').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
+function hrefs(html) {
+  return [...html.matchAll(/<a\b[^>]*\bhref\s*=\s*(["'])(.*?)\1/gi)].map(match => match[2]);
+}
+
 for (const lang of LANGUAGES) {
   test(`content fragments in ${lang} follow the content contract`, () => {
     const seenPairIds = new Set();
@@ -55,8 +59,28 @@ for (const lang of LANGUAGES) {
       if (meta.type !== 'guide') continue;
       assert.ok(meta.lastChecked, `${fragment.file}: guide needs lastChecked`);
       assert.ok(plainText(body).split(/\s+/).filter(Boolean).length >= 700, `${fragment.file}: guide needs at least 700 words`);
-      assert.ok(SITE.officialDomains.some(domain => new RegExp(`https?://(?:[^/]+\\.)?${domain.replace('.', '\\.')}(?:/|[\"'])`, 'i').test(body)), `${fragment.file}: guide needs an official source link`);
-      assert.ok(body.includes(`{{base}}/${lang}/#`), `${fragment.file}: guide needs a calculator link`);
+      const links = hrefs(body);
+      assert.ok(links.some(href => {
+        try {
+          const hostname = new URL(href).hostname;
+          return SITE.officialDomains.some(domain => hostname === domain || hostname.endsWith(`.${domain}`));
+        } catch {
+          return false;
+        }
+      }), `${fragment.file}: guide needs an official source link`);
+      const calculatorLinks = links.filter(href => href.startsWith(`{{base}}/${lang}/#`));
+      assert.ok(calculatorLinks.length > 0, `${fragment.file}: guide needs a calculator link`);
+      for (const href of calculatorLinks) {
+        const hash = href.slice(href.indexOf('#') + 1);
+        assert.ok(hash, `${fragment.file}: calculator link needs a non-empty hash`);
+        const params = new URLSearchParams(hash);
+        for (const key of ['year', 'aov', 'pension']) {
+          assert.ok(params.get(key), `${fragment.file}: calculator link needs ${key}`);
+        }
+        const hourlyInputs = params.has('rate') && params.has('hours');
+        const annualInputs = params.get('mode') === 'annual' && params.has('rev');
+        assert.ok(hourlyInputs || annualInputs, `${fragment.file}: calculator link needs hourly inputs or annual revenue`);
+      }
       assert.match(body, /{{(?:calc|cfg)\s+[^}]*year=2026\b[^}]*}}/, `${fragment.file}: guide needs a 2026 placeholder`);
       assert.match(body, /{{(?:calc|cfg)\s+[^}]*year=2027\b[^}]*}}/, `${fragment.file}: guide needs a 2027 placeholder`);
       assert.ok((body.match(/<p(?:\s[^>]*)?>/gi) || []).length >= 8, `${fragment.file}: guide needs at least eight paragraphs`);
