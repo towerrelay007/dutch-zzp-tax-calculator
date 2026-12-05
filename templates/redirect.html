@@ -12,7 +12,11 @@
     (function () {
         var hash = location.hash || '';
         var match = /^#(?:.*&)?lang=(en|nl)(?:&|$)/.exec(hash);
+        var stored = null;
+        // The language chosen earlier in the calculator. Reading localStorage can throw.
+        try { stored = localStorage.getItem('zzp_lang'); } catch (e) {}
         var lang = match ? match[1]
+            : stored === 'en' || stored === 'nl' ? stored
             : (String(navigator.language || '').toLowerCase().indexOf('nl') === 0 ? 'nl' : 'en');
         location.replace('{{base}}/' + lang + '/' + hash);
     })();

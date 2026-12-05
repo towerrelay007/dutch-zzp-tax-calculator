@@ -55,7 +55,10 @@ Sources: Belastingdienst, Belastingplan 2027 (Kamerstukken 37022) and Staatscour
 ```html
 <!-- partners:cards ids="bunq,finom" -->
 <!-- partners:table -->
+<!-- partners:disclosure -->
 ```
+
+`partners:disclosure` is for the disclosure pages: it names the active partners that have a paid link now, or says that there are none.
 
 ### Ranking criteria
 Partners are ordered by `priority` (lowest first, each number used once). We set it by what matters to the reader, **never by what a bank pays**:
@@ -90,7 +93,7 @@ Do not type bank links into fragments: the build fails on a link to a partner's 
 
 A citation always renders with `rel="noopener"` and is never sponsored. It cannot point to a partner's affiliate `url`.
 
-Any HTML comment that starts with `partner` but is not one of the two markers fails the build.
+Any HTML comment that starts with `partner` but is not one of the three markers fails the build.
 
 ---
 
@@ -118,6 +121,9 @@ Then open `http://localhost:8000/dutch-zzp-tax-calculator/`.
 
 ### Deploy
 `.github/workflows/deploy.yml` runs the tests, builds `dist/` and deploys it to GitHub Pages on every push to `main`. In the repository settings, set Pages → Source to "GitHub Actions". For a custom domain, change `baseUrl` in `site.json`: the build then writes the `CNAME` file.
+
+### Search engines
+Crawlers read `robots.txt` only at the root of a host. While the site lives on a `github.io` subpath, the `Sitemap:` line in `dist/robots.txt` therefore has no effect: submit the sitemap URL (`<baseUrl>/sitemap.xml`, the file `dist/sitemap.xml`) yourself in [Google Search Console](https://search.google.com/search-console). `robots.txt` works once the custom domain is set.
 
 ### Run Automated Tests
 Unit tests use the native Node.js test runner to verify calculation accuracy against official Dutch tax rules:

@@ -214,17 +214,26 @@ test('root redirect keeps hash and prefers hash lang', async () => {
   const { outDir } = await fixtureSite();
   const html = read(outDir, 'index.html');
   const script = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n');
-  const run = (hash, language) => {
+  // Without "storage" the context has no localStorage at all, like a browser that blocks it.
+  const run = (hash, language, storage) => {
     let target = null;
     const location = { hash, replace: url => { target = url; } };
     Object.defineProperty(location, 'href', { set: url => { target = url; }, get: () => 'x' });
-    vm.runInNewContext(script, { location, navigator: { language } });
+    vm.runInNewContext(script, { location, navigator: { language }, ...(storage ? { localStorage: storage } : {}) });
     return target;
   };
+  const stored = value => ({ getItem: key => key === 'zzp_lang' ? value : null });
   assert.equal(run('#lang=nl&year=2025', 'en-US'), `${BASE_PATH}/nl/#lang=nl&year=2025`);
   assert.equal(run('', 'nl-NL'), `${BASE_PATH}/nl/`);
   assert.equal(run('#rate=85', 'de-DE'), `${BASE_PATH}/en/#rate=85`);
   assert.equal(run('#lang=en', 'nl-NL'), `${BASE_PATH}/en/#lang=en`);
+  // The language chosen earlier (zzp_lang) beats the browser language; the hash beats both.
+  assert.equal(run('', 'en-US', stored('nl')), `${BASE_PATH}/nl/`);
+  assert.equal(run('#rate=85', 'nl-NL', stored('en')), `${BASE_PATH}/en/#rate=85`);
+  assert.equal(run('#lang=en', 'en-US', stored('nl')), `${BASE_PATH}/en/#lang=en`);
+  assert.equal(run('', 'nl-NL', stored('de')), `${BASE_PATH}/nl/`);
+  assert.equal(run('', 'nl-NL', stored(null)), `${BASE_PATH}/nl/`);
+  assert.equal(run('', 'nl-NL', { getItem: () => { throw new Error('blocked'); } }), `${BASE_PATH}/nl/`);
   assert.ok(html.includes(`<a href="${BASE_PATH}/en/"`), 'English link present');
   assert.ok(html.includes(`<a href="${BASE_PATH}/nl/"`), 'Dutch link present');
   assert.ok(!/http-equiv="refresh"/i.test(html), 'no meta refresh');
@@ -251,6 +260,59 @@ test('calc and cfg placeholders use the engine', async () => {
   assert.equal(span(en, 'cfg-sa'), '€10 (provisional)');
   assert.equal(span(nl, 'cfg-sa'), euro(10, 'nl') + ' (voorlopig)');
   assert.equal(span(en, 'cfg-r1'), '35.75%');
+});
+
+test('calc 2027: only fields that depend on a provisional key are marked', async () => {
+  const cases = [
+    // [params, marked]
+    ['field=grossRevenue', false],
+    ['field=operatingExpenses', false],
+    ['field=totalExpenses', false],
+    ['field=profitBeforeDeductions', false],
+    ['field=pensionDeduction', false],
+    ['field=aovDeduction', false],
+    ['field=personalDeductions', false],
+    ['field=zelfstandigenaftrek', false],
+    ['field=totalEntrepreneurDeductions', false],
+    ['field=profitAfterEntrepreneurDeductions', false],
+    ['field=mkbWinstvrijstelling', false],
+    ['field=taxableProfit', false],
+    ['field=taxableIncomeBox1', false],
+    ['field=zvwContribution', false],
+    ['field=zvwRate', false],
+    ['field=zvwCap', false],
+    // startersaftrek is provisional in 2027 and only counts when sa=1
+    ['field=startersaftrek', false],
+    ['sa=1 field=startersaftrek', true],
+    ['sa=1 field=totalEntrepreneurDeductions', true],
+    ['sa=1 field=taxableProfit', true],
+    ['sa=1 field=zvwContribution', true],
+    ['sa=1 field=zelfstandigenaftrek', false],
+    ['sa=1 field=grossRevenue', false],
+    // brackets and credits
+    ['field=box1BracketTax', true],
+    ['field=tariefsaanpassing', true],
+    ['field=box1GrossTax', true],
+    ['field=algemeneHeffingskorting', true],
+    ['field=arbeidskorting', true],
+    ['field=totalTaxCredits', true],
+    ['field=finalBox1Tax', true],
+    ['field=netAnnual', true],
+    ['field=netMonthly', true],
+    ['field=netWeekly', true],
+    ['field=netDaily', true],
+    ['field=netHourly', true],
+    ['field=effectiveTaxRate', true],
+    ['field=netMargin', true]
+  ];
+  const body = cases.map(([params], i) => `<p id="c${i}">{{calc year=2027 ${params}}}</p>`).join('\n')
+    + '\n<p id="old">{{calc year=2026 field=netAnnual}}</p>';
+  const page = await buildBankPage(body);
+  for (const [lang, suffix] of [['en', ' (provisional)'], ['nl', ' (voorlopig)']]) {
+    const text = id => textOf(page[lang], new RegExp(`<p id="${id}">([^<]*)</p>`));
+    cases.forEach(([params, marked], i) => assert.equal(text(`c${i}`).endsWith(suffix), marked, `${lang} ${params}: ${text(`c${i}`)}`));
+    assert.ok(!text('old').includes(suffix), `${lang}: 2026 is final`);
+  }
 });
 
 test('placeholders: unknown field, key or placeholder fails the build', async () => {
@@ -496,6 +558,68 @@ test('disclosure names paid brands only', async () => {
   assert.deepEqual(disclosures(read(outDir, 'en/guides/sample-guide/index.html')), []);
 });
 
+const paidBlocks = html => [...html.matchAll(/<div class="paid-links[^"]*" data-paid-links>[\s\S]*?<\/div>/g)].map(m => decode(m[0]));
+const NO_PAID = {
+  en: 'There are no paid links on this site at the moment. When there are, they are labelled and listed here.',
+  nl: 'Op dit moment staan er geen betaalde links op deze site. Zodra die er zijn, worden ze gemarkeerd en hier vermeld.'
+};
+
+test('partners:disclosure lists exactly the paid partners', async () => {
+  const marker = '<!-- partners:disclosure -->';
+  const names = fixturePartners().map(p => p.name);
+  const named = block => names.filter(name => block.includes(name));
+
+  const unpaid = await buildBankPage(marker, partnersFileWith(fixturePartners().map(p => ({ ...p, url: '' }))));
+  for (const [lang, html] of Object.entries(unpaid)) {
+    assert.equal(paidBlocks(html).length, 1, `${lang}: one block`);
+    assert.ok(paidBlocks(html)[0].includes(NO_PAID[lang]), `${lang}: no-paid-links sentence`);
+    assert.deepEqual(named(paidBlocks(html)[0]), [], `${lang}: no brand names`);
+  }
+
+  // Only alpha is paid: epsilon loses its url, delta is "none", gamma is inactive, beta has no url.
+  const one = await buildBankPage(marker, partnersFileWith(fixturePartners().map(p => p.id === 'epsilon' ? { ...p, url: '' } : p)));
+  for (const [lang, html] of Object.entries(one)) {
+    assert.deepEqual(named(paidBlocks(html)[0]), ['Alpha Bank'], lang);
+    assert.ok(!paidBlocks(html)[0].includes(NO_PAID[lang]), lang);
+    // The list is not a partner block: no links, no cards, no ranking note.
+    assert.deepEqual(partnerLinks(html), []);
+    assert.deepEqual(disclosures(html), []);
+    assert.deepEqual(criteriaNotes(html), []);
+  }
+  assert.match(paidBlocks(one.en)[0], /commission/);
+  assert.ok(!/referral/.test(paidBlocks(one.en)[0]));
+
+  // Two paid partners, in priority order; a referral partner is not called commission only.
+  const two = await buildBankPage(marker, partnersFileWith(fixturePartners().map(p => p.id === 'epsilon' ? { ...p, disclosureType: 'referral' } : p)));
+  assert.deepEqual(named(paidBlocks(two.en)[0]), ['Alpha Bank', 'Epsilon Bank']);
+  assert.match(paidBlocks(two.en)[0], /commission or referral bonus/);
+  assert.match(paidBlocks(two.nl)[0], /commissie of een doorverwijsbonus/);
+
+  // Next to a partner block, the block keeps its own disclosure line and criteria note.
+  const mixed = await buildBankPage(`${marker}\n<p>x</p>\n<!-- partners:cards ids="alpha" -->`);
+  assert.equal(disclosures(mixed.en).length, 1);
+  assert.ok(mixed.en.indexOf('<p>x</p>') < mixed.en.indexOf('class="partner-disclosure'), 'intro stays with the cards');
+});
+
+test('the real disclosure pages follow partners.json', async () => {
+  const brands = JSON.parse(fs.readFileSync(path.join(ROOT, 'partners.json'), 'utf8'));
+  const buildReal = async list => {
+    const outDir = tmp('dist');
+    await build({ root: ROOT, partnersFile: partnersFileWith(list), outDir, now: NOW });
+    return { en: read(outDir, 'en/disclosure/index.html'), nl: read(outDir, 'nl/openbaarmaking/index.html') };
+  };
+  const article = html => decode(/<article[\s\S]*<\/article>/.exec(html)[0]);
+  const unpaid = await buildReal(brands.map(p => ({ ...p, url: '' })));
+  for (const [lang, html] of Object.entries(unpaid)) {
+    assert.ok(article(html).includes(NO_PAID[lang]), lang);
+    for (const p of brands) assert.ok(!article(html).includes(p.name), `${lang}: ${p.name} is not typed by hand`);
+  }
+  const paid = await buildReal(brands.map(p => p.id === 'finom' ? { ...p, url: 'https://track.example.com/finom', disclosureType: 'affiliate', active: true } : { ...p, url: '' }));
+  for (const [lang, html] of Object.entries(paid)) {
+    assert.deepEqual(brands.filter(p => article(html).includes(p.name)).map(p => p.id), ['finom'], lang);
+  }
+});
+
 test('unknown id in marker fails the build', async () => {
   for (const [body, message] of [
     ['<!-- partners:cards ids="alpha,nobank" -->', /unknown partner id "nobank"/],
@@ -691,7 +815,7 @@ test('a data-cite link to a partner is allowed and never sponsored', async () =>
 
 test('a comment that starts with "partner" must be a valid marker', async () => {
   for (const body of ['<!-- partners table -->', '<!-- Partners:table -->', '<!--PARTNERS:table-->', '<!-- partners -->',
-    '<!-- partner cards ids="alpha" -->', '<!--\n  partners:cards ids="alpha" extra -->', '<!-- partners:table all -->', '<p>x</p>\n<!-- partners:table']) {
+    '<!-- partner cards ids="alpha" -->', '<!--\n  partners:cards ids="alpha" extra -->', '<!-- partners:table all -->', '<!-- partners:disclosure all -->', '<!-- partner:disclosure -->', '<p>x</p>\n<!-- partners:table']) {
     await assert.rejects(buildBankPage(body), /bad partner marker/, body);
   }
   const ok = await buildBankPage('<!--partners:table-->\n<!-- a note about partners -->');

@@ -18,11 +18,14 @@
  *   {{base}}                         path of site.json baseUrl (e.g. /dutch-zzp-tax-calculator)
  *   {{calc year=2026 rate=85 … field=netAnnual}}  calculateZZPTax result, € in the page language
  *   {{cfg year=2027 key=zelfstandigenaftrek}}      TAX_CONFIG value (€, or % for rates)
- *   Provisional values get " (provisional)" / " (voorlopig)".
+ *   Provisional values get " (provisional)" / " (voorlopig)": a cfg value when its key is in
+ *   provisionalKeys, a calc result when a key it depends on is (see FIELD_CONFIG_KEYS).
  *
  * Partner markers in fragment bodies:
  *   <!-- partners:cards ids="bunq,finom" -->  cards for these partners
  *   <!-- partners:table -->                   comparison table of all active partners
+ *   <!-- partners:disclosure -->              names of the active partners with a paid link, or a
+ *                                             sentence that there are none (for the disclosure page)
  *   Any other comment that starts with "partner" fails the build. Both blocks sort by priority and
  *   leave out inactive partners. A link is paid (rel="sponsored") only when url is set and
  *   disclosureType is not "none"; otherwise it goes to fallbackUrl. Before its first partner block
@@ -52,6 +55,8 @@ const UI = {
     ctaLink: 'Open the ZZP tax calculator', contact: 'Contact', breadcrumb: 'Breadcrumb', nav: 'Main navigation',
     notFoundTitle: 'Page not found', notFoundText: 'This page does not exist (any more).',
     name: 'Name', feeFrom: 'Monthly fee from', freePlan: 'Free plan', englishApp: 'English app', bestFor: 'Best for',
+    noPaidLinks: 'There are no paid links on this site at the moment. When there are, they are labelled and listed here.',
+    paidLinks: what => `This site has paid links to the providers below. We can earn a ${what} if you open an account through one of them.`,
     yes: 'Yes', no: 'No', visit: 'Visit', affiliateLabel: 'affiliate link', referralLabel: 'referral link',
     checked: 'Checked on', unverified: "Prices not confirmed — check the bank's website", commission: 'commission', commissionOrBonus: 'commission or referral bonus',
     disclosure: (what, names) => `We earn a ${what} from ${names} if you open an account via these links. It does not change our ranking criteria.`,
@@ -64,6 +69,8 @@ const UI = {
     ctaLink: 'Open de zzp-belastingcalculator', contact: 'Contact', breadcrumb: 'Kruimelpad', nav: 'Hoofdnavigatie',
     notFoundTitle: 'Pagina niet gevonden', notFoundText: 'Deze pagina bestaat niet (meer).',
     name: 'Naam', feeFrom: 'Maandkosten vanaf', freePlan: 'Gratis pakket', englishApp: 'Engelstalige app', bestFor: 'Het beste voor',
+    noPaidLinks: 'Op dit moment staan er geen betaalde links op deze site. Zodra die er zijn, worden ze gemarkeerd en hier vermeld.',
+    paidLinks: what => `Deze site heeft betaalde links naar de onderstaande aanbieders. Open je via zo'n link een rekening, dan kunnen we ${what} ontvangen.`,
     yes: 'Ja', no: 'Nee', visit: 'Bekijk', affiliateLabel: 'affiliatelink', referralLabel: 'doorverwijslink',
     checked: 'Gecontroleerd op', unverified: 'Prijzen niet bevestigd — controleer de website van de bank', commission: 'commissie', commissionOrBonus: 'commissie of een doorverwijsbonus',
     disclosure: (what, names) => `Wij ontvangen ${what} van ${names} als je via deze links een rekening opent. Dit verandert niets aan onze criteria voor de volgorde.`,
@@ -83,6 +90,7 @@ const DISCLOSURE_TYPES = ['affiliate', 'referral', 'none'];
 const PARTNER_COMMENT = /<!--\s*partner[\s\S]*?(?:-->|$)/gi;
 const TABLE_MARKER = /^<!--\s*partners:table\s*-->$/;
 const CARDS_MARKER = /^<!--\s*partners:cards\s+ids="([^"]*)"\s*-->$/;
+const DISCLOSURE_MARKER = /^<!--\s*partners:disclosure\s*-->$/;
 // A start tag of a link, and one attribute inside it. Quoted values may contain ">".
 const LINK_TAG = /<a(?=[\s/])(?:"[^"]*"|'[^']*'|[^"'>])*>/gi;
 const ATTRIBUTE = /([^\s"'>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g;
@@ -90,6 +98,41 @@ const ATTRIBUTE = /([^\s"'>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/
 const SOURCE_PATHS = ['js', 'content', 'templates', 'tests', 'docs', '.git', '.github', 'partners.json', 'site.json'];
 // Result fields that are percentages: multiplier to get a percent number.
 const PERCENT_FIELDS = { effectiveTaxRate: 1, netMargin: 1, zvwRate: 100 };
+
+// Result field → the TAX_CONFIG keys its value depends on; inputs and plain sums of inputs depend
+// on none. A numeric field that is missing here is marked when the year has any provisional key.
+const union = (...lists) => [...new Set(lists.flat())];
+const DEDUCTION_KEYS = ['zelfstandigenaftrek', 'startersaftrek'];
+const PROFIT_KEYS = union(DEDUCTION_KEYS, ['mkbRate']); // also taxable profit and Box 1 income
+const ZVW_KEYS = union(PROFIT_KEYS, ['zvwRate', 'zvwCap']);
+const BRACKET_KEYS = union(PROFIT_KEYS, ['b1Limit', 'b2Limit', 'r1', 'r2', 'r3']);
+const ADJUSTMENT_KEYS = union(PROFIT_KEYS, ['b2Limit', 'tariefsaanpassingRate']);
+const GROSS_TAX_KEYS = union(BRACKET_KEYS, ADJUSTMENT_KEYS);
+const AHK_KEYS = union(PROFIT_KEYS, ['maxAlgemeneHeffingskorting', 'ahkThreshold', 'ahkRate']);
+// Arbeidskorting uses the profit before any deduction, so only its own table counts.
+const LABOUR_CREDIT_KEYS = ['calculateArbeidskorting'];
+const TAX_KEYS = union(GROSS_TAX_KEYS, AHK_KEYS, LABOUR_CREDIT_KEYS);
+const NET_KEYS = union(TAX_KEYS, ZVW_KEYS);
+const FIELD_CONFIG_KEYS = {
+  grossRevenue: [], operatingExpenses: [], totalExpenses: [], profitBeforeDeductions: [],
+  pensionDeduction: [], aovDeduction: [], personalDeductions: [],
+  zelfstandigenaftrek: ['zelfstandigenaftrek'],
+  startersaftrek: DEDUCTION_KEYS, totalEntrepreneurDeductions: DEDUCTION_KEYS, profitAfterEntrepreneurDeductions: DEDUCTION_KEYS,
+  mkbWinstvrijstelling: PROFIT_KEYS, taxableProfit: PROFIT_KEYS, taxableIncomeBox1: PROFIT_KEYS,
+  zvwContribution: ZVW_KEYS, zvwRate: ['zvwRate'], zvwCap: ['zvwCap'],
+  box1BracketTax: BRACKET_KEYS, tariefsaanpassing: ADJUSTMENT_KEYS, box1GrossTax: GROSS_TAX_KEYS,
+  algemeneHeffingskorting: AHK_KEYS, arbeidskorting: LABOUR_CREDIT_KEYS, totalTaxCredits: TAX_KEYS, finalBox1Tax: TAX_KEYS,
+  netAnnual: NET_KEYS, netMonthly: NET_KEYS, netWeekly: NET_KEYS, netDaily: NET_KEYS, netHourly: NET_KEYS,
+  effectiveTaxRate: NET_KEYS, netMargin: NET_KEYS
+};
+
+/** True when a calc result depends on a provisional key. The startersaftrek only counts with sa=1. */
+function isProvisionalResult(field, result) {
+  const { provisionalKeys } = TAX_CONFIG[result.inputs.taxYear];
+  const keys = FIELD_CONFIG_KEYS[field];
+  if (!keys) return provisionalKeys.length > 0;
+  return keys.some(key => (key !== 'startersaftrek' || result.inputs.hasStartersaftrek) && provisionalKeys.includes(key));
+}
 
 class BuildError extends Error {}
 
@@ -173,7 +216,7 @@ function calcPlaceholder(args, lang, now) {
   const text = args.field in PERCENT_FIELDS
     ? formatPercent(value * PERCENT_FIELDS[args.field], lang, 1, args.field === 'zvwRate' ? 3 : 1)
     : formatEuro(value, lang);
-  return TAX_CONFIG[year].provisionalKeys.length > 0 ? text + PROVISIONAL[lang] : text;
+  return isProvisionalResult(args.field, result) ? text + PROVISIONAL[lang] : text;
 }
 
 function cfgPlaceholder(args, lang, now) {
@@ -382,6 +425,19 @@ function disclosureLine(partners, lang) {
   return `<p class="partner-disclosure text-sm text-slate-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">${escapeText(ui.disclosure(what, names))}</p>`;
 }
 
+/** For the disclosure page: who pays for links today, as partners.json says. No links of its own. */
+function paidLinksBlock(partners, lang) {
+  const ui = UI[lang];
+  const paid = partners.filter(isPaid);
+  const what = paid.some(p => p.disclosureType === 'referral') ? ui.commissionOrBonus : ui.commission;
+  return [
+    '<div class="paid-links" data-paid-links>',
+    `    <p>${escapeText(paid.length ? ui.paidLinks(what) : ui.noPaidLinks)}</p>`,
+    ...(paid.length ? ['    <ul>', ...paid.map(p => `        <li>${escapeText(p.name)}</li>`), '    </ul>'] : []),
+    '</div>'
+  ].join('\n');
+}
+
 /** The ranking criteria, with the rankingNote of each partner shown on the page. */
 function criteriaNote(partners, lang) {
   const text = [UI[lang].criteria, ...partners.filter(p => p.rankingNote).map(p => p.rankingNote[lang])].join(' ');
@@ -398,9 +454,11 @@ function renderPartners(body, lang, partners) {
   const active = partners.filter(p => p.active);
   const blocks = [...body.matchAll(PARTNER_COMMENT)].map(([marker]) => {
     if (TABLE_MARKER.test(marker)) return { type: 'table', list: active };
+    // Shows no partner block, so it brings neither the disclosure line nor the criteria note.
+    if (DISCLOSURE_MARKER.test(marker)) return { type: 'disclosure', list: [] };
     const cards = CARDS_MARKER.exec(marker);
     const ids = cards ? cards[1].split(',').map(id => id.trim()).filter(Boolean) : [];
-    if (!ids.length) throw new BuildError(`bad partner marker ${marker} (use <!-- partners:cards ids="a,b" --> or <!-- partners:table -->)`);
+    if (!ids.length) throw new BuildError(`bad partner marker ${marker} (use <!-- partners:cards ids="a,b" -->, <!-- partners:table --> or <!-- partners:disclosure -->)`);
     for (const id of ids) {
       if (!known.has(id)) throw new BuildError(`unknown partner id "${id}" in ${marker.trim()}`);
     }
@@ -415,6 +473,7 @@ function renderPartners(body, lang, partners) {
   let index = 0;
   return body.replace(PARTNER_COMMENT, () => {
     const { type, list } = blocks[index++];
+    if (type === 'disclosure') return paidLinksBlock(active, lang);
     if (!list.length) return '';
     const html = intro + (type === 'table' ? partnerTable(list, lang) : partnerCards(list, lang));
     intro = '';
