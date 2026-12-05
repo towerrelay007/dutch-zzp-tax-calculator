@@ -9,6 +9,8 @@ import { TAX_CONFIG } from '../js/tax-engine.js';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CONTENT = path.join(ROOT, 'content');
 const SITE = JSON.parse(fs.readFileSync(path.join(ROOT, 'site.json'), 'utf8'));
+const PARTNER_IDS = new Set(JSON.parse(fs.readFileSync(path.join(ROOT, 'partners.json'), 'utf8'))
+  .filter(partner => partner.active).map(partner => partner.id));
 const LANGUAGES = ['en', 'nl'];
 const REQUIRED_META = ['pairId', 'slug', 'type', 'title', 'description', 'h1'];
 const BANNED = [
@@ -127,6 +129,11 @@ for (const lang of LANGUAGES) {
       for (const phrase of BANNED) assert.equal(allText.includes(phrase), false, `${fragment.file}: banned phrase "${phrase}"`);
       assert.equal(handTypedEngineValue(`${JSON.stringify(meta)} ${body}`), undefined,
         `${fragment.file}: no hand-typed engine values`);
+      for (const marker of body.matchAll(/<!--\s*partners:cards\s+ids="([^"]*)"\s*-->/g)) {
+        for (const id of marker[1].split(',').filter(Boolean)) {
+          assert.ok(PARTNER_IDS.has(id), `${fragment.file}: unknown active partner id ${JSON.stringify(id)}`);
+        }
+      }
 
       if (meta.type !== 'guide') continue;
       assert.ok(meta.lastChecked, `${fragment.file}: guide needs lastChecked`);
