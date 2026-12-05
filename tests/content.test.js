@@ -171,6 +171,18 @@ for (const lang of LANGUAGES) {
   });
 }
 
+test('net income, hourly rate and KVK guides lead to the Wet DBA guide', () => {
+  for (const lang of LANGUAGES) {
+    const metas = fragments(lang).map(parseFragment).map(({ meta }) => meta);
+    for (const pairId of ['net-income', 'hourly-rate', 'start-zzp-kvk']) {
+      const { related } = metas.find(meta => meta.pairId === pairId);
+      assert.ok(related.includes('wet-dba'), `${lang} ${pairId}: related includes wet-dba`);
+      // The page shows at most three related guides.
+      assert.ok(related.length <= 3, `${lang} ${pairId}: at most 3 related`);
+    }
+  }
+});
+
 test('site is complete', async () => {
   const expectedGuides = [
     'net-income', 'zelfstandigenaftrek', 'mkb-winstvrijstelling', 'zvw',
@@ -195,6 +207,7 @@ test('site is complete', async () => {
     const expectedSitemapLocs = [];
     for (const lang of LANGUAGES) {
       expectedSitemapLocs.push(`${SITE.baseUrl}/${lang}/`);
+      expectedSitemapLocs.push(`${SITE.baseUrl}/${lang}/${lang === 'en' ? 'guides' : 'gidsen'}/`);
       const metas = fragments(lang).map(parseFragment).map(({ meta }) => meta);
       for (const type of ['guide', 'page']) {
         const slugs = metas.filter(meta => meta.type === type).map(meta => meta.slug).sort();
@@ -208,7 +221,8 @@ test('site is complete', async () => {
       }
     }
     assert.deepEqual(sitemapLocs, expectedSitemapLocs.sort(),
-      'sitemap has the exact 24 guide, 6 page and 2 calculator URLs');
+      'sitemap has the exact 24 guide, 6 page, 2 calculator and 2 index URLs');
+    assert.equal(sitemapLocs.length, 34);
   } finally {
     fs.rmSync(outDir, { recursive: true, force: true });
   }

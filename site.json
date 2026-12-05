@@ -16,11 +16,11 @@
     }
   },
   "nav": {
-    "header": ["calculator", "about"],
+    "header": ["calculator", "guides", "about"],
     "footer": ["about", "disclosure", "privacy"],
     "labels": {
-      "en": { "calculator": "Calculator", "about": "About", "disclosure": "Disclosure", "privacy": "Privacy" },
-      "nl": { "calculator": "Calculator", "about": "Over deze site", "disclosure": "Openbaarmaking", "privacy": "Privacy" }
+      "en": { "calculator": "Calculator", "guides": "Guides", "about": "About", "disclosure": "Disclosure", "privacy": "Privacy" },
+      "nl": { "calculator": "Calculator", "guides": "Gidsen", "about": "Over deze site", "disclosure": "Openbaarmaking", "privacy": "Privacy" }
     }
   },
   "officialDomains": ["belastingdienst.nl", "rijksoverheid.nl", "kvk.nl", "wetten.overheid.nl", "ondernemersplein.overheid.nl"]

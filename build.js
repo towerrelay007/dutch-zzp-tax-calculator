@@ -14,6 +14,10 @@
  *   related?: [pairId], faq?: [{ q, a }] }. Guides → /en/guides/<slug>/, /nl/gidsen/<slug>/;
  *   pages → /en/<slug>/, /nl/<slug>/. Pages with the same pairId are hreflang pairs.
  *
+ * Generated from the guide fragments: an index per language (/en/guides/, /nl/gidsen/, pairId
+ *   "guides") that lists every guide in GUIDE_ORDER, and a block below the calculator that links
+ *   the KEY_GUIDES and the index. Their texts are in UI.
+ *
  * Placeholders in fragments (body and meta text) and templates:
  *   {{base}}                         path of site.json baseUrl (e.g. /dutch-zzp-tax-calculator)
  *   {{calc year=2026 rate=85 … field=netAnnual}}  calculateZZPTax result, € in the page language
@@ -48,12 +52,23 @@ const OG_LOCALE = { en: 'en_GB', nl: 'nl_NL' };
 const GUIDE_DIR = { en: 'guides', nl: 'gidsen' };
 const PROVISIONAL = { en: ' (provisional)', nl: ' (voorlopig)' };
 const RESERVED_SLUGS = new Set(['guides', 'gidsen', 'js']);
+const RESERVED_PAIR_IDS = new Set(['calculator', 'guides']); // pages that the build makes itself
+// Order of the guides index. A guide that is missing here is listed too, just before business-bank.
+const GUIDE_ORDER = [
+  'net-income', 'zelfstandigenaftrek', 'startersaftrek', 'mkb-winstvrijstelling', 'zvw', 'hourly-rate',
+  'voorlopige-aanslag', 'btw-kor', 'aov-pension', 'start-zzp-kvk', 'wet-dba', 'business-bank'
+];
+// Guides linked below the calculator.
+const KEY_GUIDES = ['net-income', 'zelfstandigenaftrek', 'hourly-rate', 'voorlopige-aanslag', 'business-bank'];
 const UI = {
   en: {
     lastChecked: 'Last checked', related: 'Related guides', faq: 'Frequently asked questions',
     ctaTitle: 'Calculate your own numbers', ctaText: 'Enter your rate, hours and costs to see your net income for 2025, 2026 and 2027.',
     ctaLink: 'Open the ZZP tax calculator', contact: 'Contact', breadcrumb: 'Breadcrumb', nav: 'Main navigation',
     notFoundTitle: 'Page not found', notFoundText: 'This page does not exist (any more).',
+    guides: 'Guides', allGuides: 'All guides', guidesTitle: 'ZZP tax guides for freelancers in the Netherlands',
+    guidesDescription: 'Guides for Dutch ZZP freelancers: net income, deductions, Zvw, VAT, hourly rate, provisional assessment, KVK registration, Wet DBA and bank accounts.',
+    guidesIntro: 'These guides explain tax and admin for freelancers (ZZP) in the Netherlands, from deductions and VAT to KVK registration and bank accounts. Start with your net income, then pick the topic you need.',
     name: 'Name', feeFrom: 'Monthly fee from', freePlan: 'Free plan', englishApp: 'English app', bestFor: 'Best for',
     noPaidLinks: 'There are no paid links on this site at the moment. When there are, they are labelled and listed here.',
     paidLinks: what => `This site has paid links to the providers below. We can earn a ${what} if you open an account through one of them.`,
@@ -68,6 +83,9 @@ const UI = {
     ctaTitle: 'Reken je eigen cijfers uit', ctaText: 'Vul je uurtarief, uren en kosten in en zie je netto inkomen voor 2025, 2026 en 2027.',
     ctaLink: 'Open de zzp-belastingcalculator', contact: 'Contact', breadcrumb: 'Kruimelpad', nav: 'Hoofdnavigatie',
     notFoundTitle: 'Pagina niet gevonden', notFoundText: 'Deze pagina bestaat niet (meer).',
+    guides: 'Gidsen', allGuides: 'Alle gidsen', guidesTitle: "Gidsen over belasting voor zzp'ers",
+    guidesDescription: "Gidsen voor zzp'ers: netto inkomen, aftrekposten, Zvw, btw, uurtarief, voorlopige aanslag, inschrijven bij KVK, Wet DBA en zakelijke rekeningen.",
+    guidesIntro: "Hier lees je wat je als zzp'er moet weten over belasting en administratie, van aftrekposten en btw tot je KVK-inschrijving en zakelijke rekening. Begin bij je netto inkomen en kies daarna het onderwerp dat je nodig hebt.",
     name: 'Naam', feeFrom: 'Maandkosten vanaf', freePlan: 'Gratis pakket', englishApp: 'Engelstalige app', bestFor: 'Het beste voor',
     noPaidLinks: 'Op dit moment staan er geen betaalde links op deze site. Zodra die er zijn, worden ze gemarkeerd en hier vermeld.',
     paidLinks: what => `Deze site heeft betaalde links naar de onderstaande aanbieders. Open je via zo'n link een rekening, dan kunnen we ${what} ontvangen.`,
@@ -576,7 +594,7 @@ function parseFragment(rel, lang, src, errors) {
     }
     if (meta.type !== undefined && meta.type !== 'guide' && meta.type !== 'page') problems.push('meta.type must be "guide" or "page"');
     if (typeof meta.pairId === 'string' && !/^[a-z0-9-]+$/.test(meta.pairId)) problems.push('meta.pairId must match [a-z0-9-]+');
-    if (meta.pairId === 'calculator') problems.push('meta.pairId "calculator" is reserved');
+    if (RESERVED_PAIR_IDS.has(meta.pairId)) problems.push(`meta.pairId "${meta.pairId}" is reserved`);
     if (typeof meta.slug === 'string' && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(meta.slug)) problems.push('meta.slug must match [a-z0-9-]+');
     if (meta.type === 'page' && RESERVED_SLUGS.has(meta.slug)) problems.push(`meta.slug "${meta.slug}" is reserved`);
     if (meta.type === 'guide' && meta.lastChecked === undefined) problems.push('meta.lastChecked is required for guides');
@@ -639,6 +657,10 @@ export async function build({ root = process.cwd(), contentDir = 'content', outD
     pages.push({
       kind: 'calculator', lang, pairId: 'calculator', path: `/${lang}/`, source: 'templates/calculator.html',
       meta: { title: text.title, description: text.description, h1: TRANSLATIONS[lang].appTitle }
+    });
+    pages.push({
+      kind: 'index', lang, pairId: 'guides', path: `/${lang}/${GUIDE_DIR[lang]}/`, source: `guides index (${lang})`,
+      meta: { title: UI[lang].guidesTitle, description: UI[lang].guidesDescription, h1: UI[lang].guidesTitle }
     });
   }
   for (const f of readFragments(content, errors)) {
@@ -712,6 +734,19 @@ export async function build({ root = process.cwd(), contentDir = 'content', outD
     const currentAttr = target === current ? ' aria-current="page"' : '';
     return `                <a href="${escapeHtml(local(target.path))}"${currentAttr} class="${cls}">${escapeText(label)}</a>`;
   }).filter(Boolean).join('\n');
+  const guideRank = page => {
+    const rank = GUIDE_ORDER.indexOf(page.pairId);
+    return rank >= 0 ? rank : GUIDE_ORDER.indexOf('business-bank') - 0.5;
+  };
+  const guidesOf = lang => pages.filter(p => p.kind === 'guide' && p.lang === lang).sort((a, b) => guideRank(a) - guideRank(b));
+  const calculatorLabel = lang => navLabels[lang]?.calculator || site.siteName?.[lang];
+  const breadcrumb = (lang, current) => `<nav aria-label="${UI[lang].breadcrumb}" class="text-xs text-slate-500 mb-3"><a href="${escapeHtml(local(pageFor('calculator', lang).path))}" class="hover:text-blue-700 underline">${escapeText(calculatorLabel(lang))}</a> › <span>${escapeText(current)}</span></nav>`;
+  const breadcrumbLd = (page, current) => jsonLd({
+    '@type': 'BreadcrumbList', itemListElement: [
+      { '@type': 'ListItem', position: 1, name: calculatorLabel(page.lang), item: absolute(pageFor('calculator', page.lang).path) },
+      { '@type': 'ListItem', position: 2, name: current, item: absolute(page.path) }
+    ]
+  });
   const contactLine = lang => contactEmail
     ? `<span>${UI[lang].contact}: <a href="mailto:${escapeHtml(contactEmail)}" class="text-blue-600 hover:text-blue-800 underline">${escapeText(contactEmail)}</a></span>`
     : '';
@@ -747,12 +782,17 @@ export async function build({ root = process.cwd(), contentDir = 'content', outD
         '@type': 'Article', headline: page.meta.h1, description, inLanguage: page.lang, url, mainEntityOfPage: url,
         dateModified: page.meta.lastChecked, isPartOf: { '@type': 'WebSite', name: site.siteName?.[page.lang], url: calcUrl }
       }));
+      lines.push(breadcrumbLd(page, page.meta.h1));
+    } else if (page.kind === 'index') {
       lines.push(jsonLd({
-        '@type': 'BreadcrumbList', itemListElement: [
-          { '@type': 'ListItem', position: 1, name: navLabels[page.lang]?.calculator || site.siteName?.[page.lang], item: calcUrl },
-          { '@type': 'ListItem', position: 2, name: page.meta.h1, item: url }
-        ]
+        '@type': 'CollectionPage', name: page.meta.h1, description, inLanguage: page.lang, url,
+        mainEntity: {
+          '@type': 'ItemList', itemListElement: guidesOf(page.lang).map((guide, i) => (
+            { '@type': 'ListItem', position: i + 1, name: guide.meta.h1, url: absolute(guide.path) }
+          ))
+        }
       }));
+      lines.push(breadcrumbLd(page, UI[page.lang].guides));
     } else {
       lines.push(jsonLd({ '@type': 'WebPage', name: page.meta.h1, description, inLanguage: page.lang, url }));
     }
@@ -773,7 +813,7 @@ export async function build({ root = process.cwd(), contentDir = 'content', outD
     parts.push('        <main class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">');
     parts.push('            <article class="lg:col-span-8 bg-white p-5 sm:p-8 rounded-2xl shadow-xs border border-slate-200/90">');
     if (page.kind === 'guide') {
-      parts.push(`                <nav aria-label="${ui.breadcrumb}" class="text-xs text-slate-500 mb-3"><a href="${escapeHtml(local(calc.path))}" class="hover:text-blue-700 underline">${escapeText(navLabels[page.lang]?.calculator || site.siteName?.[page.lang])}</a> › <span>${escapeText(page.meta.h1)}</span></nav>`);
+      parts.push(`                ${breadcrumb(page.lang, page.meta.h1)}`);
     }
     parts.push(`                <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-950 leading-tight mb-2">${escapeText(page.meta.h1)}</h1>`);
     if (page.meta.lastChecked) {
@@ -811,6 +851,51 @@ export async function build({ root = process.cwd(), contentDir = 'content', outD
     return parts.join('\n');
   }
 
+  function guidesIndexMain(page) {
+    const guides = guidesOf(page.lang);
+    const list = guides.length ? [
+      '            <ul class="space-y-4">',
+      ...guides.map(guide => [
+        '                <li class="border-t border-slate-200 pt-4">',
+        `                    <a href="${escapeHtml(local(guide.path))}" class="text-lg font-bold text-blue-700 hover:text-blue-900 underline">${escapeText(guide.meta.h1)}</a>`,
+        `                    <p class="text-sm text-slate-700 mt-1">${escapeHtml(guide.meta.description)}</p>`,
+        '                </li>'
+      ].join('\n')),
+      '            </ul>'
+    ] : [];
+    return [
+      '        <main class="bg-white p-5 sm:p-8 rounded-2xl shadow-xs border border-slate-200/90">',
+      `            ${breadcrumb(page.lang, UI[page.lang].guides)}`,
+      `            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-950 leading-tight mb-3">${escapeText(page.meta.h1)}</h1>`,
+      `            <p class="text-base text-slate-700 mb-6 max-w-3xl" data-guides-intro>${escapeText(UI[page.lang].guidesIntro)}</p>`,
+      ...list,
+      '        </main>'
+    ].join('\n');
+  }
+
+  /** The calculator page: the template, with links to the key guides and the index below it. */
+  function calculatorMain(page) {
+    const html = prerenderI18n(calculatorTpl, page.lang);
+    if (!guidesOf(page.lang).length) return html;
+    const ui = UI[page.lang];
+    const key = KEY_GUIDES.map(id => pageFor(id, page.lang)).filter(p => p?.kind === 'guide');
+    const block = [
+      '    <section class="mt-4 bg-white p-4 sm:p-5 rounded-2xl shadow-xs border border-slate-200/90" aria-labelledby="guidesBlockTitle" data-guides-block>',
+      `        <h2 id="guidesBlockTitle" class="text-base font-bold text-slate-900 mb-2">${escapeText(ui.guides)}</h2>`,
+      ...(key.length ? [
+        '        <ul class="grid gap-1.5 sm:grid-cols-2 text-sm mb-3">',
+        ...key.map(g => `            <li><a href="${escapeHtml(local(g.path))}" class="text-blue-600 hover:text-blue-800 underline">${escapeText(g.meta.h1)}</a></li>`),
+        '        </ul>'
+      ] : []),
+      `        <p class="text-sm font-semibold"><a href="${escapeHtml(local(pageFor('guides', page.lang).path))}" class="text-blue-600 hover:text-blue-800 underline">${escapeText(ui.allGuides)} →</a></p>`,
+      '    </section>'
+    ].join('\n');
+    const end = html.lastIndexOf('</main>');
+    if (end < 0) throw new Error('templates/calculator.html has no </main>');
+    const after = end + '</main>'.length;
+    return `${html.slice(0, after)}\n\n${block}${html.slice(after)}`;
+  }
+
   function renderLayout(lang, { title, description, head, content, current, langHrefs, scripts = '' }) {
     const html = fill(layout, {
       LANG: lang,
@@ -839,9 +924,9 @@ export async function build({ root = process.cwd(), contentDir = 'content', outD
   const result = [];
   for (const page of pages) {
     const langHrefs = Object.fromEntries(LANGS.map(l => [l, local(pageFor(page.pairId, l).path)]));
-    const content = page.kind === 'calculator'
-      ? prerenderI18n(calculatorTpl, page.lang)
-      : fragmentMain(page);
+    const content = page.kind === 'calculator' ? calculatorMain(page)
+      : page.kind === 'index' ? guidesIndexMain(page)
+        : fragmentMain(page);
     const html = renderLayout(page.lang, {
       title: page.meta.title, description: page.meta.description, head: seoHead(page), content, current: page, langHrefs
     });

@@ -84,7 +84,7 @@ test('writes calculator, redirect, 404, sitemap and robots', async () => {
   const { outDir, result } = await fixtureSite();
   for (const file of ['en/index.html', 'nl/index.html', 'index.html', '404.html', 'sitemap.xml', 'robots.txt',
     'en/guides/sample-guide/index.html', 'nl/gidsen/voorbeeld-gids/index.html',
-    'en/sample-page/index.html', 'nl/voorbeeldpagina/index.html', 'js/app.js', 'js/tax-engine.js', 'favicon.svg']) {
+    'en/sample-page/index.html', 'nl/voorbeeldpagina/index.html', 'en/guides/index.html', 'nl/gidsen/index.html', 'js/app.js', 'js/tax-engine.js', 'favicon.svg']) {
     assert.ok(fs.existsSync(path.join(outDir, file)), `${file} must exist`);
   }
   assert.ok(Array.isArray(result.pages) && Array.isArray(result.warnings));
@@ -165,7 +165,7 @@ test('SEO tags on every indexable page', async () => {
     assert.match(html, /<meta property="og:title" content="[^"]+">/, `${file}: og:title`);
     assert.match(html, /<meta name="twitter:card" content="summary">/, `${file}: twitter:card`);
   }
-  assert.equal(indexable, 8);
+  assert.equal(indexable, 10);
 });
 
 test('JSON-LD types per page kind', async () => {
@@ -175,6 +175,8 @@ test('JSON-LD types per page kind', async () => {
   assert.deepEqual(types('en/index.html'), ['WebApplication']);
   assert.deepEqual(types('en/guides/sample-guide/index.html'), ['Article', 'BreadcrumbList', 'FAQPage']);
   assert.deepEqual(types('nl/gidsen/voorbeeld-gids/index.html'), ['Article', 'BreadcrumbList']);
+  assert.deepEqual(types('en/guides/index.html'), ['CollectionPage', 'BreadcrumbList']);
+  assert.deepEqual(types('nl/gidsen/index.html'), ['CollectionPage', 'BreadcrumbList']);
 });
 
 test('meta and JSON-LD escape special characters', async () => {
@@ -339,6 +341,8 @@ test('build fails on bad meta, duplicate pairId and missing pair partner', async
     'no meta': [{ ...pair, 'en/a.html': '<p>x</p>' }, /en\/a\.html: must start with <!--meta/],
     'duplicate pairId': [{ ...pair, 'en/b.html': b }, /duplicate pairId "a" for en/],
     'missing partner': [{ 'en/a.html': pair['en/a.html'] }, /pairId "a" has no nl page/],
+    'reserved pairId guides': [{ ...pair, 'en/a.html': pair['en/a.html'].replace('"pairId":"a"', '"pairId":"guides"') },
+      /meta\.pairId "guides" is reserved/],
     'unknown related': [{ ...pair, 'en/a.html': pair['en/a.html'].replace('"lastChecked"', '"related":["nope"],"lastChecked"') },
       /related pairId "nope" does not exist/]
   };
@@ -934,4 +938,144 @@ test('a hand-typed link to a partner fails the build, also for an inactive partn
   }
   // Other sites stay allowed, also when the host only ends in the same letters.
   await buildBankPage('<p><a href="https://www.belastingdienst.nl/">a</a> <a href="https://notalpha.example.com/">b</a> <a href="mailto:a@alpha.example.com">c</a></p>');
+});
+
+// ---------------------------------------------------------------------------
+// Task 9: guides index pages, nav link and guide links on the calculator.
+// ---------------------------------------------------------------------------
+
+const INDEX = {
+  en: { dir: 'guides', label: 'Guides', all: 'All guides', title: 'ZZP tax guides for freelancers in the Netherlands' },
+  nl: { dir: 'gidsen', label: 'Gidsen', all: 'Alle gidsen', title: "Gidsen over belasting voor zzp'ers" }
+};
+const KEY_GUIDES = ['net-income', 'zelfstandigenaftrek', 'hourly-rate', 'voorlopige-aanslag', 'business-bank'];
+
+let realBuild;
+async function realSite() {
+  if (!realBuild) {
+    const outDir = tmp('dist');
+    realBuild = build({ root: ROOT, outDir, now: NOW }).then(() => ({ outDir }));
+  }
+  return realBuild;
+}
+
+/** Meta of the production guides of one language. */
+const realGuides = lang => fs.readdirSync(path.join(ROOT, 'content', lang)).filter(f => f.endsWith('.html'))
+  .map(f => JSON.parse(/^<!--meta\s+([\s\S]*?)\s+-->/.exec(read(ROOT, `content/${lang}/${f}`))[1]))
+  .filter(meta => meta.type === 'guide');
+const indexPath = lang => `${BASE_PATH}/${lang}/${INDEX[lang].dir}/`;
+const guidePath = (lang, meta) => `${indexPath(lang)}${meta.slug}/`;
+const indexFile = lang => `${lang}/${INDEX[lang].dir}/index.html`;
+/** Everything between the site bar and the footer: the page's own content. */
+const pageBody = html => html.slice(html.indexOf('</nav>'), html.indexOf('<footer'));
+const links = html => [...html.matchAll(/<a\b[^>]*?\shref="([^"]*)"[^>]*>([\s\S]*?)<\/a>/g)]
+  .map(([tag, href, text]) => ({ tag, href: decode(href), text: decode(text.replace(/<[^>]*>/g, '')).trim() }));
+const guidesBlock = html => /<section[^>]*\sdata-guides-block[^>]*>[\s\S]*?<\/section>/.exec(html)?.[0];
+
+test("every guide is linked from its language's index", async () => {
+  const { outDir } = await realSite();
+  for (const lang of ['en', 'nl']) {
+    const guides = realGuides(lang);
+    assert.equal(guides.length, 12);
+    const listed = links(/<main[\s\S]*<\/main>/.exec(read(outDir, indexFile(lang)))[0])
+      .filter(l => l.href.startsWith(indexPath(lang)) && l.href !== indexPath(lang));
+    assert.deepEqual(listed.map(l => l.href).sort(), guides.map(g => guidePath(lang, g)).sort(), `${lang}: index lists every guide once`);
+    for (const g of guides) assert.equal(listed.find(l => l.href === guidePath(lang, g)).text, g.h1, `${lang} ${g.pairId}: h1 is the link text`);
+  }
+});
+
+test('every guide has an incoming link from another page of the same language', async () => {
+  const { outDir } = await realSite();
+  for (const lang of ['en', 'nl']) {
+    // The index, the site bar and the footer do not count: the index lists everything by construction.
+    const sources = htmlFiles(outDir).filter(f => f.startsWith(`${lang}/`) && f !== indexFile(lang))
+      .map(f => ({ url: `${BASE_PATH}/${f.replace(/index\.html$/, '')}`, hrefs: links(pageBody(read(outDir, f))).map(l => l.href.split('#')[0]) }));
+    const orphans = realGuides(lang).filter(g => !sources.some(s => s.url !== guidePath(lang, g) && s.hrefs.includes(guidePath(lang, g))));
+    assert.deepEqual(orphans.map(g => g.pairId), [], `${lang}: orphan guides`);
+  }
+});
+
+test('guides index pages: SEO, order, descriptions and structured data', async () => {
+  const { outDir } = await realSite();
+  for (const lang of ['en', 'nl']) {
+    const html = read(outDir, indexFile(lang));
+    const url = `${BASE_URL}/${lang}/${INDEX[lang].dir}/`;
+    const title = textOf(html, /<title>([^<]*)<\/title>/);
+    const description = textOf(html, /<meta name="description" content="([^"]*)">/);
+    assert.equal(title, INDEX[lang].title);
+    assert.ok(title.length <= 60 && description.length > 0 && description.length <= 160);
+    assert.equal(textOf(html, /<link rel="canonical" href="([^"]*)">/), url);
+    for (const [hreflang, target] of [['en', 'en/guides'], ['nl', 'nl/gidsen'], ['x-default', 'en/guides']]) {
+      assert.equal(textOf(html, new RegExp(`<link rel="alternate" hreflang="${hreflang}" href="([^"]*)">`)), `${BASE_URL}/${target}/`);
+    }
+    assert.deepEqual([...html.matchAll(/<h1[^>]*>([\s\S]*?)<\/h1>/g)].map(m => decode(m[1])), [INDEX[lang].title]);
+    assert.ok(/<p[^>]*\sdata-guides-intro[^>]*>[^<]{40,}<\/p>/.test(html), `${lang}: intro paragraph`);
+
+    const main = /<main[\s\S]*<\/main>/.exec(html)[0];
+    const guides = realGuides(lang);
+    const items = [...main.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/g)].map(m => m[1]);
+    const order = items.map(item => guides.find(g => guidePath(lang, g) === links(item)[0].href));
+    assert.equal(order.length, guides.length);
+    assert.equal(order[0].pairId, 'net-income');
+    assert.equal(order.at(-1).pairId, 'business-bank');
+    items.forEach((item, i) => assert.equal(decode(textOf(item, /<p[^>]*>([^<]*)<\/p>/) ?? ''), order[i].description, `${lang} ${order[i].pairId}: description`));
+
+    const [collection, crumbs] = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map(([, j]) => JSON.parse(j));
+    assert.equal(collection['@type'], 'CollectionPage');
+    assert.equal(collection.url, url);
+    assert.deepEqual(collection.mainEntity.itemListElement.map(i => i.url), order.map(g => `${BASE_URL}/${lang}/${INDEX[lang].dir}/${g.slug}/`));
+    assert.deepEqual(crumbs.itemListElement.map(i => i.item), [`${BASE_URL}/${lang}/`, url]);
+
+    const other = lang === 'en' ? 'nl' : 'en';
+    assert.match(html, new RegExp(`<a [^>]*id="lang${other.toUpperCase()}"[^>]*href="${indexPath(other)}"`), 'language switch to the other index');
+  }
+});
+
+test('the site nav links to the guides index on every page', async () => {
+  const { outDir } = await realSite();
+  for (const file of htmlFiles(outDir)) {
+    if (file === 'index.html') continue;
+    const lang = file.startsWith('nl/') ? 'nl' : 'en';
+    const bar = /<nav[\s\S]*?<\/nav>/.exec(read(outDir, file))[0];
+    const link = links(bar).find(l => l.href === indexPath(lang));
+    assert.equal(link?.text, INDEX[lang].label, `${file}: nav link to the guides index`);
+    assert.equal(/aria-current="page"/.test(link.tag), file === indexFile(lang), `${file}: aria-current only on the index`);
+  }
+});
+
+test('the calculator page links the key guides and the index below the calculator', async () => {
+  const { outDir } = await realSite();
+  for (const lang of ['en', 'nl']) {
+    const html = read(outDir, `${lang}/index.html`);
+    const block = guidesBlock(html);
+    assert.ok(block, `${lang}: guides block`);
+    assert.ok(html.indexOf(block) > html.indexOf('</main>') && html.indexOf(block) < html.indexOf('<footer'), `${lang}: below the calculator`);
+    assert.equal(textOf(block, /<h2[^>]*>([^<]*)<\/h2>/), INDEX[lang].label);
+    const guides = realGuides(lang);
+    const expected = KEY_GUIDES.map(id => guides.find(g => g.pairId === id)).map(g => [guidePath(lang, g), g.h1]);
+    const found = links(block).map(l => [l.href, l.text]);
+    assert.deepEqual(found.slice(0, -1), expected);
+    assert.equal(found.at(-1)[0], indexPath(lang));
+    assert.ok(found.at(-1)[1].startsWith(INDEX[lang].all), `${lang}: "${INDEX[lang].all}" link`);
+  }
+});
+
+test('guides index and calculator block follow the content and base URL', async () => {
+  // Without guides: the index exists (the nav links to it), with no empty list and no calculator block.
+  const empty = tmp('dist');
+  await build({ root: ROOT, contentDir: contentDir({}), outDir: empty, now: NOW });
+  assert.ok(!/<ul/.test(/<main[\s\S]*<\/main>/.exec(read(empty, 'en/guides/index.html'))[0]));
+  assert.equal(guidesBlock(read(empty, 'en/index.html')), undefined);
+
+  // A guide outside the fixed order is still listed; its text is escaped. Custom domain: no base path.
+  const root = tempRoot({ baseUrl: 'https://zzphelder.nl' });
+  const outDir = tmp('dist');
+  const files = guidePair('<p>Text.</p>');
+  files['en/a.html'] = fragment({ pairId: 'a', slug: 'guide-a', type: 'guide', title: 'Guide A', description: 'A "quoted" <b> & more.', h1: 'Guide <A> & co', lastChecked: '2026-12-05' });
+  await build({ root, contentDir: contentDir(files), outDir, now: NOW });
+  const index = read(outDir, 'en/guides/index.html');
+  assert.ok(index.includes('href="/en/guides/guide-a/"'));
+  assert.ok(index.includes('>Guide &lt;A&gt; &amp; co</a>'));
+  assert.ok(index.includes('A &quot;quoted&quot; &lt;b&gt; &amp; more.</p>'));
+  assert.ok(guidesBlock(read(outDir, 'en/index.html')).includes('href="/en/guides/"'));
 });

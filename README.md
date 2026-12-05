@@ -108,6 +108,8 @@ The site is built by `build.js` with Node's built-in modules only (no `npm insta
 - `content/en/*.html`, `content/nl/*.html`: guide and page fragments. Each starts with `<!--meta {JSON} -->` (see the comment at the top of `build.js`).
 - `js/`: calculator code (tax engine, translations, app).
 
+The build also makes a guides index per language (`/en/guides/`, `/nl/gidsen/`) and the guide links below the calculator from the guide fragments. The order and the key guides are `GUIDE_ORDER` and `KEY_GUIDES` in `build.js`.
+
 ### Build and run locally
 ```bash
 npm run build            # writes dist/
