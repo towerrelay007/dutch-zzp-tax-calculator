@@ -44,6 +44,18 @@ function hrefs(html) {
   return [...html.matchAll(/<a\b[^>]*\bhref\s*=\s*(["'])(.*?)\1/gi)].map(match => match[2]);
 }
 
+function assertOfficialUrlHasNoQuery(href, file) {
+  let url;
+  try {
+    url = new URL(href);
+  } catch {
+    // Relative calculator links are checked separately below.
+    return;
+  }
+  const isOfficial = SITE.officialDomains.some(domain => url.hostname === domain || url.hostname.endsWith(`.${domain}`));
+  assert.ok(!isOfficial || !url.search, `${file}: official link must not have a query string`);
+}
+
 const ENGINE_VALUES = Object.values(TAX_CONFIG).flatMap(config => Object.entries(config)
   .filter(([key, value]) => key !== 'year' && typeof value === 'number')
   .map(([key, value]) => ({ key, value })));
@@ -93,6 +105,14 @@ test('no hand-typed engine values catches a rate fixture', () => {
   assert.ok(handTypedEngineValue('The MKB rate is 12,7%.'), 'fixture must be rejected');
 });
 
+test('official URL query-string check rejects a fixture', () => {
+  const officialDomain = SITE.officialDomains[0];
+  assert.throws(
+    () => assertOfficialUrlHasNoQuery(`https://${officialDomain}/example?foo=bar`, 'fixture'),
+    /official link must not have a query string/
+  );
+});
+
 for (const lang of LANGUAGES) {
   test(`content fragments in ${lang} follow the content contract`, () => {
     const seenPairIds = new Set();
@@ -113,13 +133,7 @@ for (const lang of LANGUAGES) {
       assert.ok(plainText(body).split(/\s+/).filter(Boolean).length >= 700, `${fragment.file}: guide needs at least 700 words`);
       const links = hrefs(body);
       for (const href of links) {
-        try {
-          const url = new URL(href);
-          const isOfficial = SITE.officialDomains.some(domain => url.hostname === domain || url.hostname.endsWith(`.${domain}`));
-          assert.ok(!isOfficial || !url.search, `${fragment.file}: official link must not have a query string`);
-        } catch {
-          // Relative calculator links are checked separately below.
-        }
+        assertOfficialUrlHasNoQuery(href, fragment.file);
       }
       assert.ok(links.some(href => {
         try {
