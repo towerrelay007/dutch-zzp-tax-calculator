@@ -1,7 +1,7 @@
 // tests/tax-engine.test.js
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { calculateZZPTax, TAX_CONFIG } from '../js/tax-engine.js';
+import { calculateZZPTax, TAX_CONFIG, SUPPORTED_YEARS, defaultTaxYear } from '../js/tax-engine.js';
 
 test('calculates 2026 tax correctly with standard inputs', () => {
   const result = calculateZZPTax({
@@ -307,6 +307,136 @@ test('no NaN for zero and negative-profit inputs', () => {
         assert.ok(Number.isFinite(value), `${period}.${key} must be finite, got ${value}`);
         if (!signed.has(key)) assert.ok(value >= 0, `${period}.${key} must be >= 0, got ${value}`);
       }
+    }
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Tax year 2027 (Task 2). Sources and final/provisional status: js/tax-engine.js.
+// ---------------------------------------------------------------------------
+
+test('2027 config has every 2026 key plus provisionalKeys', () => {
+  const keys2026 = Object.keys(TAX_CONFIG[2026]).sort();
+  const keys2027 = Object.keys(TAX_CONFIG[2027]).sort();
+  assert.deepEqual(keys2027, keys2026);
+  assert.ok(keys2027.includes('provisionalKeys'));
+  assert.deepEqual(TAX_CONFIG[2025].provisionalKeys, []);
+  assert.deepEqual(TAX_CONFIG[2026].provisionalKeys, []);
+  assert.deepEqual(SUPPORTED_YEARS, [2025, 2026, 2027]);
+});
+
+test('2027 values match sources', () => {
+  const c = TAX_CONFIG[2027];
+  assert.equal(c.year, 2027);
+  // Belastingplan 2027 as passed by the Tweede Kamer (EK 37022 A). 35.84% = 8.19% tax + 27.65% premiums.
+  assert.equal(c.b1Limit, 39337);
+  assert.equal(c.b2Limit, 80819);
+  assert.equal(c.r1, 0.3584);
+  assert.equal(c.r2, 0.3802);
+  assert.equal(c.r3, 0.4950);
+  assert.equal(c.mkbRate, 0.127);
+  assert.equal(c.zelfstandigenaftrek, 900);
+  assert.equal(c.startersaftrek, 10);
+  // Staatscourant 2026, 39593
+  assert.equal(c.zvwRate, 0.0502);
+  assert.equal(c.zvwCap, 82543);
+  assert.equal(c.maxAlgemeneHeffingskorting, 3164);
+  assert.equal(c.ahkThreshold, 30910);
+  assert.equal(c.ahkRate, 0.0634); // derived: 3164 / (80819 - 30910)
+  assert.equal(c.tariefsaanpassingRate, 0.1148);
+  // Arbeidskorting 2027 is not published: the 2026 table is carried.
+  for (const income of [0, 5000, 11965, 20000, 25845, 40000, 45592, 100000, 132920, 200000]) {
+    assert.equal(c.calculateArbeidskorting(income), TAX_CONFIG[2026].calculateArbeidskorting(income), `income ${income}`);
+  }
+});
+
+test('AHK phase-out rate ends the credit where the top bracket starts, every year', () => {
+  for (const year of SUPPORTED_YEARS) {
+    const c = TAX_CONFIG[year];
+    const zeroAt = c.ahkThreshold + c.maxAlgemeneHeffingskorting / c.ahkRate;
+    assert.ok(Math.abs(zeroAt - c.b2Limit) < 10, `${year}: AHK reaches zero at ${zeroAt}, top bracket starts at ${c.b2Limit}`);
+  }
+});
+
+test('2027 provisionalKeys lists exactly the values that are not final', () => {
+  const keys = TAX_CONFIG[2027].provisionalKeys;
+  for (const key of keys) assert.ok(key in TAX_CONFIG[2027], `${key} is not a 2027 config key`);
+  assert.deepEqual([...keys].sort(), [
+    'ahkRate', 'ahkThreshold', 'b1Limit', 'b2Limit', 'calculateArbeidskorting',
+    'maxAlgemeneHeffingskorting', 'r1', 'r2', 'r3', 'startersaftrek', 'tariefsaanpassingRate'
+  ]);
+});
+
+test('calculates a 2027 example with the 2027 values', () => {
+  const res = calculateZZPTax({
+    taxYear: 2027, calculationMode: 'annual', annualRevenue: 100000,
+    operatingExpenses: 0, aovInsurance: 0, pensionContribution: 0,
+    hasUrencriterium: true, hasStartersaftrek: true
+  });
+  // 100000 - 900 - 10 = 99090; MKB 12584.43; taxable 86505.57
+  assert.equal(res.inputs.taxYear, 2027);
+  assert.ok(Math.abs(res.taxableProfit - 86505.57) < 0.001);
+  assert.ok(Math.abs(res.zvwContribution - 82543 * 0.0502) < 0.001);
+  // brackets 14098.38 + 15771.46 + 2814.85 = 32684.69; tariefsaanpassing 13494.43 x 11.48% = 1549.16
+  assert.ok(Math.abs(res.box1BracketTax - 32684.69) < 0.01, `bracket ${res.box1BracketTax}`);
+  assert.ok(Math.abs(res.tariefsaanpassing - 1549.16) < 0.01, `ta ${res.tariefsaanpassing}`);
+  assert.equal(res.algemeneHeffingskorting, 0);
+  // arbeidskorting (carried 2026) at 100000: 5685 - 6.51% x 54408 = 2143.04
+  assert.ok(Math.abs(res.finalBox1Tax - 32090.81) < 0.01, `tax ${res.finalBox1Tax}`);
+  assert.ok(Math.abs(res.netAnnual - 63765.53) < 0.01, `net ${res.netAnnual}`);
+});
+
+test('defaultTaxYear boundary', () => {
+  assert.equal(defaultTaxYear(new Date(2027, 3, 30, 23, 59)), 2026);
+  assert.equal(defaultTaxYear(new Date(2027, 4, 1, 0, 0)), 2027);
+  assert.equal(defaultTaxYear(new Date(2026, 11, 5)), 2026);
+  assert.equal(defaultTaxYear(new Date(2028, 0, 1)), 2027);
+});
+
+test('invalid taxYear falls back to defaultTaxYear', (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date(2027, 5, 15).getTime() });
+  for (const taxYear of [undefined, 1999, 2028, '2025']) {
+    assert.equal(calculateZZPTax({ taxYear }).inputs.taxYear, 2027, `taxYear ${taxYear}`);
+  }
+  for (const taxYear of SUPPORTED_YEARS) {
+    assert.equal(calculateZZPTax({ taxYear }).inputs.taxYear, taxYear);
+  }
+  t.mock.timers.setTime(new Date(2027, 0, 15).getTime());
+  assert.equal(calculateZZPTax({ taxYear: 1999 }).inputs.taxYear, 2026);
+});
+
+test('tariefsaanpassing 2025 uses 12.02%', () => {
+  // 2025, profit 100000, ZA on: 97530 -> MKB 12386.31 -> taxable 85143.69
+  // restricted 14856.31; 85143.69 + 14856.31 - 76817 > restricted -> 14856.31 x 12.02% = 1785.73
+  const res = calculateZZPTax({
+    taxYear: 2025, calculationMode: 'annual', annualRevenue: 100000,
+    operatingExpenses: 0, aovInsurance: 0, pensionContribution: 0,
+    hasUrencriterium: true, hasStartersaftrek: false
+  });
+  assert.ok(Math.abs(res.tariefsaanpassing - 1785.73) < 0.01, `tariefsaanpassing ${res.tariefsaanpassing}`);
+});
+
+test('tariefsaanpassing counts startersaftrek as a reduced deduction', () => {
+  // 2026, profit 100000, ZA + SA: 96677 -> MKB 12277.98 -> taxable 84399.02
+  // restricted 1200 + 2123 + 12277.98 = 15600.98 -> x 11.94% = 1862.76
+  const res = calculateZZPTax({
+    taxYear: 2026, calculationMode: 'annual', annualRevenue: 100000,
+    operatingExpenses: 0, aovInsurance: 0, pensionContribution: 0,
+    hasUrencriterium: true, hasStartersaftrek: true
+  });
+  assert.equal(res.startersaftrek, 2123);
+  assert.ok(Math.abs(res.tariefsaanpassing - 1862.76) < 0.01, `tariefsaanpassing ${res.tariefsaanpassing}`);
+});
+
+test('every period: revenue - expenses - Zvw - tax - personal deductions = net', () => {
+  for (const taxYear of SUPPORTED_YEARS) {
+    const res = calculateZZPTax({
+      taxYear, calculationMode: 'hourly', hourlyRate: 135, billableHours: 1500,
+      operatingExpenses: 10000, aovInsurance: 5000, pensionContribution: 15000, hasUrencriterium: true
+    });
+    for (const [period, p] of Object.entries(res.breakdownPeriods)) {
+      const net = p.revenue - p.expenses - p.zvw - p.tax - (p.aov + p.pension);
+      assert.ok(Math.abs(net - p.net) < 1e-6, `${taxYear} ${period}: ${net} != ${p.net}`);
     }
   }
 });

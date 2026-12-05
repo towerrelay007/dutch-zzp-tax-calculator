@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { calculateZZPTax } from '../js/tax-engine.js';
+import { calculateZZPTax, SUPPORTED_YEARS } from '../js/tax-engine.js';
 import { TRANSLATIONS } from '../js/i18n.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -99,9 +99,11 @@ test('results table shows a personal deductions row (AOV + lijfrente) and expens
   assert.ok(!/AOV/.test(TRANSLATIONS.en.rowExpenses), 'rowExpenses (en) must not mention AOV');
   assert.ok(!/AOV/.test(TRANSLATIONS.nl.rowExpenses), 'rowExpenses (nl) must not mention AOV');
 
-  // Results row shows aov + pension; distribution bar groups AOV with pension.
-  assert.match(appJs, /outPensionDed[\s\S]{0,120}aovDeduction[\s\S]{0,40}pensionDeduction|outPensionDed[\s\S]{0,120}pensionDeduction[\s\S]{0,40}aovDeduction/);
-  assert.match(appJs, /pensionShare\s*=[^;]*aovDeduction/);
+  // Results row and distribution bar use the engine's personalDeductions (AOV + lijfrente).
+  assert.match(appJs, /outPensionDed[^;]*formatDeduction\(res\.personalDeductions\)/);
+  assert.match(appJs, /pensionShare\s*=[^;]*res\.personalDeductions/);
+  assert.ok(!/aovDeduction\s*\+\s*res\.pensionDeduction|pensionDeduction\s*\+\s*res\.aovDeduction/.test(appJs),
+    'app.js must not add aov + pension itself');
 });
 
 test('no outdated 2025 Zvw figures in UI text or README', () => {
@@ -114,4 +116,140 @@ test('no outdated 2025 Zvw figures in UI text or README', () => {
   }
   assert.ok(TRANSLATIONS.en.tipZvw.includes('5.26%') && TRANSLATIONS.en.tipZvw.includes('75,864'));
   assert.ok(TRANSLATIONS.nl.tipZvw.includes('5,26%') && TRANSLATIONS.nl.tipZvw.includes('75.864'));
+});
+
+// ---------------------------------------------------------------------------
+// Task 2: tax year 2027. app.js runs against a minimal fake DOM built from index.html.
+// ---------------------------------------------------------------------------
+
+test('index.html has taxYear2027 button and provisionalNote', () => {
+  const html = fs.readFileSync(htmlPath, 'utf8');
+  assert.match(html, /<button[^>]*id="taxYear2027"[^>]*>2027<\/button>/);
+  assert.match(html, /id="provisionalNote"[^>]*data-i18n="provisionalNote"/);
+  const order = ['taxYear2027', 'taxYear2026', 'taxYear2025'].map(id => html.indexOf(`id="${id}"`));
+  assert.deepEqual(order, [...order].sort((a, b) => a - b), 'year buttons must be ordered 2027, 2026, 2025');
+  assert.match(TRANSLATIONS.en.provisionalNote, /provisional 2027 figures/i);
+  assert.match(TRANSLATIONS.nl.provisionalNote, /voorlopige cijfers.*2027/i);
+});
+
+function fakeElement(attrs) {
+  const classes = new Set((attrs.class || '').split(/\s+/).filter(Boolean));
+  const listeners = {};
+  return {
+    attrs,
+    value: attrs.value ?? '',
+    checked: 'checked' in attrs,
+    innerText: '',
+    title: '',
+    style: {},
+    dataset: { period: attrs['data-period'], rate: attrs['data-rate'] },
+    classList: {
+      add: (...c) => c.forEach(x => classes.add(x)),
+      remove: (...c) => c.forEach(x => classes.delete(x)),
+      contains: c => classes.has(c)
+    },
+    getAttribute: name => attrs[name] ?? null,
+    querySelector: () => null,
+    addEventListener(type, fn) { listeners[type] = fn; },
+    click() { return listeners.click?.({ currentTarget: this }); }
+  };
+}
+
+let bootCount = 0;
+async function bootApp(hash = '') {
+  const html = fs.readFileSync(htmlPath, 'utf8');
+  const elements = [...html.matchAll(/<[a-zA-Z][^<>]*>/g)].map(([tag]) => {
+    const attrs = {};
+    for (const m of tag.replace(/^<\w+/, '').matchAll(/([\w-]+)(?:="([^"]*)")?/g)) attrs[m[1]] = m[2] ?? '';
+    return fakeElement(attrs);
+  });
+  const byId = new Map(elements.filter(e => e.attrs.id).map(e => [e.attrs.id, e]));
+  const handlers = {};
+  const location = { hash, pathname: '/', href: 'http://localhost/' + hash };
+  const globals = {
+    document: {
+      documentElement: {},
+      getElementById: id => byId.get(id) ?? null,
+      querySelectorAll: selector => {
+        if (selector === '[data-i18n]') return elements.filter(e => 'data-i18n' in e.attrs);
+        return elements.filter(e => e.classList.contains(selector.slice(1)));
+      }
+    },
+    window: {
+      location,
+      history: { replaceState: (a, b, url) => { location.hash = url.startsWith('#') ? url : ''; } },
+      addEventListener: (type, fn) => { handlers[type] = fn; }
+    },
+    localStorage: { getItem: () => null, setItem: () => {} }
+  };
+  for (const [name, value] of Object.entries(globals)) {
+    Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
+  }
+  await import(`../js/app.js?boot=${++bootCount}`);
+  handlers.DOMContentLoaded();
+  return { el: id => byId.get(id), location };
+}
+
+const euro = n => new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(n);
+const activeYears = app => SUPPORTED_YEARS.filter(y => app.el(`taxYear${y}`).classList.contains('active'));
+
+test('app starts on the date-based default year; reset returns to it', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date(2027, 5, 15).getTime() });
+  const app = await bootApp();
+  assert.deepEqual(activeYears(app), [2027]);
+  app.el('taxYear2025').click();
+  assert.deepEqual(activeYears(app), [2025]);
+  t.mock.timers.reset();
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: new Date(2027, 5, 15).getTime() });
+  app.el('btnReset').click();
+  assert.deepEqual(activeYears(app), [2027]);
+
+  t.mock.timers.setTime(new Date(2026, 11, 5).getTime());
+  const before = await bootApp();
+  assert.deepEqual(activeYears(before), [2026]);
+});
+
+test('hash year= accepts every supported year; provisional note shows only for 2027', async () => {
+  for (const year of SUPPORTED_YEARS) {
+    const app = await bootApp(`#year=${year}`);
+    assert.deepEqual(activeYears(app), [year]);
+    assert.match(app.location.hash, new RegExp(`year=${year}`));
+    assert.equal(app.el('provisionalNote').classList.contains('hidden'), year !== 2027, `note for ${year}`);
+  }
+  const app = await bootApp('#year=2027&lang=nl');
+  assert.equal(app.el('zaLabel').innerText, 'Geeft recht op €900 Zelfstandigenaftrek');
+  assert.equal(app.el('startersaftrekSub').innerText, 'Extra €10 aftrek (eerste 3 jaar)');
+  assert.equal(app.el('activeYearBadge').innerText, 'Belastingjaar 2027');
+  app.el('taxYear2026').click();
+  assert.ok(app.el('provisionalNote').classList.contains('hidden'));
+  assert.equal(app.el('startersaftrekSub').innerText, 'Extra €2.123 aftrek (eerste 3 jaar)');
+  app.el('taxYear2027').click();
+  assert.ok(!app.el('provisionalNote').classList.contains('hidden'));
+});
+
+test('period breakdown card shows personal deductions (AOV + lijfrente)', async () => {
+  const html = fs.readFileSync(htmlPath, 'utf8');
+  assert.match(html, /data-i18n="periodPersonalLabel"/);
+  assert.equal(TRANSLATIONS.en.periodPersonalLabel, 'Personal deductions (AOV, lijfrente)');
+  assert.equal(TRANSLATIONS.nl.periodPersonalLabel, 'Persoonlijke aftrekposten (AOV, lijfrente)');
+  const app = await bootApp('#year=2026&aov=6000&pension=12000&period=month');
+  assert.equal(app.el('periodPersonal').innerText, '-' + euro(1500));
+  assert.equal(app.el('outPensionDed').innerText, '-' + euro(18000));
+  app.el('tabQuarter').click();
+  assert.equal(app.el('periodPersonal').innerText, '-' + euro(4500));
+});
+
+test('UI text and README quote the 2027 figures', () => {
+  const html = fs.readFileSync(htmlPath, 'utf8');
+  const readme = fs.readFileSync(path.resolve(__dirname, '../README.md'), 'utf8');
+  assert.ok(TRANSLATIONS.en.tipZvw.includes('5.02%') && TRANSLATIONS.en.tipZvw.includes('82,543'));
+  assert.ok(TRANSLATIONS.nl.tipZvw.includes('5,02%') && TRANSLATIONS.nl.tipZvw.includes('82.543'));
+  for (const lang of ['en', 'nl']) {
+    assert.match(TRANSLATIONS[lang].tipZA, /€900/);
+    assert.match(TRANSLATIONS[lang].tipStarters, /€10\b/);
+    assert.match(TRANSLATIONS[lang].footerDisclaimer, /2027/);
+  }
+  assert.ok(html.includes('82,543'));
+  assert.match(readme, /\| Parameter \|[^\n]*2027/);
+  assert.match(readme, /Tariefsaanpassing:\*\*[^\n]*startersaftrek/);
 });

@@ -33,10 +33,13 @@ export const TRANSLATIONS = {
     pensionLabel: "Pension / Lijfrente (€ / year)",
     pensionHelp: "Tax-deductible retirement deposit (jaarruimte / reserveringsruimte).",
     urencriteriumTitle: "Urencriterium (≥ 1,225 hrs)",
+    zaLabel2027: "Unlocks €900 Zelfstandigenaftrek",
     zaLabel2026: "Unlocks €1,200 Zelfstandigenaftrek",
     zaLabel2025: "Unlocks €2,470 Zelfstandigenaftrek",
     startersaftrekTitle: "Startersaftrek",
     startersaftrekSub: "Extra €2,123 deduction (first 3 yrs)",
+    startersaftrekSub2027: "Extra €10 deduction (first 3 yrs)",
+    provisionalNote: "Provisional 2027 figures: the 2027 tax plan is not final yet, so amounts can still change.",
 
     // Hero Take-Home Banner
     takeHomeHeader: "Estimated Net Take-Home",
@@ -58,6 +61,7 @@ export const TRANSLATIONS = {
     periodTaxableLabel: "Taxable Profit",
     periodZvwLabel: "Zvw Health Premie",
     periodTaxLabel: "Box 1 Income Tax",
+    periodPersonalLabel: "Personal deductions (AOV, lijfrente)",
     periodNetLabel: "Net Take-Home",
 
     // Revenue Distribution
@@ -86,10 +90,10 @@ export const TRANSLATIONS = {
     rowNetTakeHome: "Annual Net Disposable Cash",
 
     // Tooltip Explanations
-    tipZA: "Tax deduction for entrepreneurs who work at least 1,225 hours per year in their business. €1,200 in 2026 (€2,470 in 2025).",
-    tipStarters: "Additional tax deduction of €2,123 for starting entrepreneurs, applicable in at most 3 of your first 5 years.",
+    tipZA: "Tax deduction for entrepreneurs who work at least 1,225 hours per year in their business. €900 in 2027, €1,200 in 2026 (€2,470 in 2025).",
+    tipStarters: "Additional tax deduction of €2,123 (2025 and 2026; €10 in 2027) for starting entrepreneurs, applicable in at most 3 of your first 5 years.",
     tipMKB: "Tax exemption of 12.7% on your business profit after deducting Zelfstandigenaftrek & Startersaftrek.",
-    tipZvw: "Mandatory income-dependent healthcare contribution over your taxable business profit (AOV and lijfrente do not lower it). In 2026: 4.85% capped at €79,409 base (max €3,851). In 2025: 5.26% capped at €75,864 (max €3,990).",
+    tipZvw: "Mandatory income-dependent healthcare contribution over your taxable business profit (AOV and lijfrente do not lower it). In 2027: 5.02% capped at €82,543 base (max €4,144). In 2026: 4.85% capped at €79,409 base (max €3,851). In 2025: 5.26% capped at €75,864 (max €3,990).",
     tipPension: "Tax-deductible deposits into an approved private annuity / pension account (lijfrente) within your annual allowance (jaarruimte).",
     tipAOV: "Premiums for an individual disability insurance (AOV) with periodic payouts are deductible in Box 1 as a personal deduction (uitgaven voor inkomensvoorzieningen), not as a business cost.",
     tipPersonalDeductions: "AOV premiums and lijfrente deposits (uitgaven voor inkomensvoorzieningen). They lower your Box 1 taxable income, but not your business profit or the Zvw base.",
@@ -99,7 +103,7 @@ export const TRANSLATIONS = {
     tipTaxableIncome: "Box 1 taxable income (Fiscale winst minus AOV premiums and lijfrente deposits).",
 
     // Footer
-    footerDisclaimer: "Disclaimer: This calculator provides realistic estimates based on Dutch Ministry of Finance (Belastingdienst) rules for 2025 and 2026. Consult a registered Dutch tax adviser (belastingadviseur) for individual filings.",
+    footerDisclaimer: "Disclaimer: This calculator provides realistic estimates based on Dutch Ministry of Finance (Belastingdienst) rules for 2025, 2026 and 2027. Consult a registered Dutch tax adviser (belastingadviseur) for individual filings.",
     footerSource: "GitHub Source",
     footerBuildNote: "Built with zero build tools. Uses vanilla JS and Tailwind CSS. Hosted on GitHub Pages."
   },
@@ -133,10 +137,13 @@ export const TRANSLATIONS = {
     pensionLabel: "Pensioen / Lijfrente (€ / jaar)",
     pensionHelp: "Fiscaal aftrekbare inleg voor oudedagsvoorziening (jaarruimte / reserveringsruimte).",
     urencriteriumTitle: "Urencriterium (≥ 1.225 uur)",
+    zaLabel2027: "Geeft recht op €900 Zelfstandigenaftrek",
     zaLabel2026: "Geeft recht op €1.200 Zelfstandigenaftrek",
     zaLabel2025: "Geeft recht op €2.470 Zelfstandigenaftrek",
     startersaftrekTitle: "Startersaftrek",
     startersaftrekSub: "Extra €2.123 aftrek (eerste 3 jaar)",
+    startersaftrekSub2027: "Extra €10 aftrek (eerste 3 jaar)",
+    provisionalNote: "Voorlopige cijfers voor 2027: het Belastingplan 2027 is nog niet definitief, dus bedragen kunnen nog veranderen.",
 
     // Hero Take-Home Banner
     takeHomeHeader: "Geschat Netto Inkomen",
@@ -158,6 +165,7 @@ export const TRANSLATIONS = {
     periodTaxableLabel: "Fiscale Winst",
     periodZvwLabel: "Zvw Zorgpremie",
     periodTaxLabel: "Inkomstenbelasting Box 1",
+    periodPersonalLabel: "Persoonlijke aftrekposten (AOV, lijfrente)",
     periodNetLabel: "Netto Besteedbaar",
 
     // Revenue Distribution
@@ -186,10 +194,10 @@ export const TRANSLATIONS = {
     rowNetTakeHome: "Jaarlijks netto besteedbaar inkomen",
 
     // Tooltip Explanations
-    tipZA: "Fiscale aftrekpost voor ondernemers die minimaal 1.225 uur per kalenderjaar aan hun bedrijf besteden. €1.200 in 2026 (€2.470 in 2025).",
-    tipStarters: "Aanvullende aftrek van €2.123 voor startende ondernemers, maximaal 3 keer toepasbaar in de eerste 5 jaar.",
+    tipZA: "Fiscale aftrekpost voor ondernemers die minimaal 1.225 uur per kalenderjaar aan hun bedrijf besteden. €900 in 2027, €1.200 in 2026 (€2.470 in 2025).",
+    tipStarters: "Aanvullende aftrek van €2.123 (2025 en 2026; €10 in 2027) voor startende ondernemers, maximaal 3 keer toepasbaar in de eerste 5 jaar.",
     tipMKB: "Fiscale vrijstelling van 12,7% over de winst na aftrek van Zelfstandigenaftrek en Startersaftrek.",
-    tipZvw: "Verplichte inkomensafhankelijke bijdrage Zorgverzekeringswet over je belastbare winst (AOV en lijfrente verlagen deze niet). In 2026: 4,85% tot max €79.409 grondslag (max €3.851). In 2025: 5,26% tot €75.864 (max €3.990).",
+    tipZvw: "Verplichte inkomensafhankelijke bijdrage Zorgverzekeringswet over je belastbare winst (AOV en lijfrente verlagen deze niet). In 2027: 5,02% tot max €82.543 grondslag (max €4.144). In 2026: 4,85% tot max €79.409 grondslag (max €3.851). In 2025: 5,26% tot €75.864 (max €3.990).",
     tipPension: "Fiscaal aftrekbare stortingen in een lijfrente- of pensioenrekening binnen je jaarruimte / reserveringsruimte.",
     tipAOV: "Premies voor een individuele arbeidsongeschiktheidsverzekering (AOV) met periodieke uitkering trek je in Box 1 af als uitgaven voor inkomensvoorzieningen, niet als zakelijke kosten.",
     tipPersonalDeductions: "AOV-premies en lijfrente-inleg (uitgaven voor inkomensvoorzieningen). Ze verlagen je belastbaar inkomen in Box 1, maar niet je winst of de Zvw-grondslag.",
@@ -199,7 +207,7 @@ export const TRANSLATIONS = {
     tipTaxableIncome: "Belastbaar inkomen uit werk en woning (Fiscale winst minus AOV-premies en lijfrente-inleg).",
 
     // Footer
-    footerDisclaimer: "Disclaimer: Deze calculator biedt realistische schattingen op basis van de officiële Belastingdienst regels voor 2025 en 2026. Raadpleeg een geregistreerd belastingadviseur voor definitieve aangiften.",
+    footerDisclaimer: "Disclaimer: Deze calculator biedt realistische schattingen op basis van de officiële Belastingdienst regels voor 2025, 2026 en 2027. Raadpleeg een geregistreerd belastingadviseur voor definitieve aangiften.",
     footerSource: "Broncode op GitHub",
     footerBuildNote: "Gebouwd zonder build-tools. Pure vanilla JS en Tailwind CSS. Gehost op GitHub Pages."
   }

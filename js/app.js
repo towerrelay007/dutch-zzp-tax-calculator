@@ -1,17 +1,17 @@
-import { calculateZZPTax } from './tax-engine.js';
+import { calculateZZPTax, defaultTaxYear, SUPPORTED_YEARS, TAX_CONFIG } from './tax-engine.js';
 import { t } from './i18n.js';
 
 // Application State
 const state = {
   lang: 'en',
-  taxYear: 2026,
+  taxYear: defaultTaxYear(),
   calculationMode: 'hourly',
   activePeriod: 'month',
   userOverrodeUrencriterium: false
 };
 
 const DEFAULTS = {
-  taxYear: 2026,
+  taxYear: defaultTaxYear(),
   calculationMode: 'hourly',
   hourlyRate: 135,
   billableHours: 1500,
@@ -54,10 +54,13 @@ const elements = {
   langNL: document.getElementById('langNL'),
 
   // Year toggle
+  taxYear2027: document.getElementById('taxYear2027'),
   taxYear2026: document.getElementById('taxYear2026'),
   taxYear2025: document.getElementById('taxYear2025'),
   activeYearBadge: document.getElementById('activeYearBadge'),
   zaLabel: document.getElementById('zaLabel'),
+  startersaftrekSub: document.getElementById('startersaftrekSub'),
+  provisionalNote: document.getElementById('provisionalNote'),
 
   // Mode toggle
   modeHourly: document.getElementById('modeHourly'),
@@ -94,6 +97,7 @@ const elements = {
   periodTaxable: document.getElementById('periodTaxable'),
   periodZvw: document.getElementById('periodZvw'),
   periodTax: document.getElementById('periodTax'),
+  periodPersonal: document.getElementById('periodPersonal'),
   periodNet: document.getElementById('periodNet'),
 
   // Distribution Bar
@@ -141,7 +145,7 @@ function parseHash() {
     }
     if (params.has('year')) {
       const year = parseInt(params.get('year'), 10);
-      if (year === 2025 || year === 2026) state.taxYear = year;
+      if (SUPPORTED_YEARS.includes(year)) state.taxYear = year;
     }
     if (params.has('mode')) {
       const mode = params.get('mode');
@@ -227,28 +231,28 @@ export function setLanguage(lang) {
 export function recalculateAndRender() {
   try {
     // Sync year toggles
-    if (state.taxYear === 2026) {
-      if (elements.taxYear2026) {
-        elements.taxYear2026.classList.add('active');
-        elements.taxYear2026.classList.remove('text-slate-600');
+    SUPPORTED_YEARS.forEach(year => {
+      const button = elements[`taxYear${year}`];
+      if (!button) return;
+      if (year === state.taxYear) {
+        button.classList.add('active');
+        button.classList.remove('text-slate-600');
+      } else {
+        button.classList.remove('active');
+        button.classList.add('text-slate-600');
       }
-      if (elements.taxYear2025) {
-        elements.taxYear2025.classList.remove('active');
-        elements.taxYear2025.classList.add('text-slate-600');
+    });
+    if (elements.activeYearBadge) elements.activeYearBadge.innerText = t('activeYearBadge', state.lang, { year: state.taxYear });
+    if (elements.zaLabel) elements.zaLabel.innerText = t(`zaLabel${state.taxYear}`, state.lang);
+    if (elements.startersaftrekSub) {
+      elements.startersaftrekSub.innerText = t(state.taxYear === 2027 ? 'startersaftrekSub2027' : 'startersaftrekSub', state.lang);
+    }
+    if (elements.provisionalNote) {
+      if (TAX_CONFIG[state.taxYear].provisionalKeys.length > 0) {
+        elements.provisionalNote.classList.remove('hidden');
+      } else {
+        elements.provisionalNote.classList.add('hidden');
       }
-      if (elements.activeYearBadge) elements.activeYearBadge.innerText = t('activeYearBadge', state.lang, { year: 2026 });
-      if (elements.zaLabel) elements.zaLabel.innerText = t('zaLabel2026', state.lang);
-    } else {
-      if (elements.taxYear2025) {
-        elements.taxYear2025.classList.add('active');
-        elements.taxYear2025.classList.remove('text-slate-600');
-      }
-      if (elements.taxYear2026) {
-        elements.taxYear2026.classList.remove('active');
-        elements.taxYear2026.classList.add('text-slate-600');
-      }
-      if (elements.activeYearBadge) elements.activeYearBadge.innerText = t('activeYearBadge', state.lang, { year: 2025 });
-      if (elements.zaLabel) elements.zaLabel.innerText = t('zaLabel2025', state.lang);
     }
 
     // Sync mode views
@@ -325,6 +329,7 @@ export function recalculateAndRender() {
     if (elements.periodTaxable) elements.periodTaxable.innerText = formatCurrency(periodData.profit);
     if (elements.periodZvw) elements.periodZvw.innerText = formatDeduction(periodData.zvw);
     if (elements.periodTax) elements.periodTax.innerText = formatDeduction(periodData.tax);
+    if (elements.periodPersonal) elements.periodPersonal.innerText = formatDeduction(periodData.aov + periodData.pension);
     if (elements.periodNet) elements.periodNet.innerText = formatCurrency(periodData.net, true);
 
     // Render Visual Distribution Bar
@@ -337,7 +342,7 @@ export function recalculateAndRender() {
       netShare = Math.max(0, (res.netAnnual / res.grossRevenue) * 100);
       taxShare = Math.max(0, ((res.finalBox1Tax + res.zvwContribution) / res.grossRevenue) * 100);
       // AOV is grouped with pension: both are personal deductions (uitgaven voor inkomensvoorzieningen).
-      pensionShare = Math.max(0, ((res.pensionDeduction + res.aovDeduction) / res.grossRevenue) * 100);
+      pensionShare = Math.max(0, (res.personalDeductions / res.grossRevenue) * 100);
       expShare = Math.max(0, (res.operatingExpenses / res.grossRevenue) * 100);
     }
 
@@ -367,7 +372,7 @@ export function recalculateAndRender() {
     if (elements.outZvw) elements.outZvw.innerText = formatDeduction(res.zvwContribution);
 
     // Personal deductions row: AOV + lijfrente
-    if (elements.outPensionDed) elements.outPensionDed.innerText = formatDeduction(res.aovDeduction + res.pensionDeduction);
+    if (elements.outPensionDed) elements.outPensionDed.innerText = formatDeduction(res.personalDeductions);
     if (elements.outTaxableIncome) elements.outTaxableIncome.innerText = formatCurrency(res.taxableIncomeBox1);
     if (elements.outBox1Gross) elements.outBox1Gross.innerText = formatCurrency(res.box1GrossTax);
     if (elements.outCredits) elements.outCredits.innerText = formatDeduction(res.totalTaxCredits);
@@ -428,14 +433,11 @@ function initListeners() {
   });
 
   // Year toggle
-  elements.taxYear2026.addEventListener('click', () => {
-    state.taxYear = 2026;
-    recalculateAndRender();
-  });
-
-  elements.taxYear2025.addEventListener('click', () => {
-    state.taxYear = 2025;
-    recalculateAndRender();
+  SUPPORTED_YEARS.forEach(year => {
+    elements[`taxYear${year}`].addEventListener('click', () => {
+      state.taxYear = year;
+      recalculateAndRender();
+    });
   });
 
   // Mode toggle

@@ -1,4 +1,4 @@
-# 🇳🇱 Dutch ZZP & Freelance Tax Calculator (2025 & 2026)
+# 🇳🇱 Dutch ZZP & Freelance Tax Calculator (2025–2027)
 
 A clean, responsive, single-page net income and Dutch tax calculator inspired by **thetax.nl**, specifically built for Dutch sole proprietors (*ZZP'ers* and *eenmanszaken*).
 
@@ -10,14 +10,14 @@ A clean, responsive, single-page net income and Dutch tax calculator inspired by
 
 - **Bilingual Interface (English 🇬🇧 & Dutch 🇳🇱):** Seamless one-click switching between English and official Dutch fiscal terminology, with language preferences saved to `localStorage` and URL hash.
 - **thetax.nl Period View:** Switch between **Year**, **Quarter**, **Month**, **Week**, **Day**, and **Hour** breakdowns for instant financial clarity.
-- **Tax Years 2025 & 2026:** Toggle between 2025 and 2026 tax plans with accurate statutory brackets and deductions.
+- **Tax Years 2025, 2026 & 2027:** Toggle between the tax years. The default is 2026 until 1 May 2027, then 2027. Some 2027 figures are provisional and the calculator says so.
 - **Dual Input Modes:** Calculate based on **Hourly Rate + Billable Hours** or direct **Annual Turnover**.
 - **Accurate Dutch Tax Model:**
-  - **Zelfstandigenaftrek:** €1,200 (2026) / €2,470 (2025) under the urencriterium (≥ 1,225 hours).
-  - **Startersaftrek:** Optional €2,123 starter deduction for your first 3 years.
+  - **Zelfstandigenaftrek:** €900 (2027) / €1,200 (2026) / €2,470 (2025) under the urencriterium (≥ 1,225 hours).
+  - **Startersaftrek:** Optional starter deduction (€2,123 in 2025 and 2026, €10 in 2027) for your first 3 years.
   - **MKB-Winstvrijstelling:** 12.70% profit exemption for small businesses.
-  - **Zvw Healthcare Contribution:** 4.85% (2026, capped at €79,409) / 5.26% (2025, capped at €75,864), over taxable business profit.
-  - **Tariefsaanpassing:** the benefit of zelfstandigenaftrek and MKB-winstvrijstelling in the top bracket is limited to the bracket-2 rate (37.56% in 2026, 37.48% in 2025).
+  - **Zvw Healthcare Contribution:** 5.02% (2027, capped at €82,543) / 4.85% (2026, capped at €79,409) / 5.26% (2025, capped at €75,864), over taxable business profit.
+  - **Tariefsaanpassing:** the benefit of zelfstandigenaftrek, startersaftrek and MKB-winstvrijstelling in the top bracket is limited to the bracket-2 rate (38.02% in 2027, 37.56% in 2026, 37.48% in 2025).
   - **Box 1 Income Tax:** Official 3-bracket system with statutory rates.
   - **Heffingskortingen:** Phased Algemene Heffingskorting (General Tax Credit) and Arbeidskorting (Labor Tax Credit).
 - **Personal Deductions:** AOV (disability insurance) premiums and Pension/Lijfrente (jaarruimte/reserveringsruimte) are deducted from Box 1 income as uitgaven voor inkomensvoorzieningen. They are not business costs and do not lower the Zvw base.
@@ -27,22 +27,24 @@ A clean, responsive, single-page net income and Dutch tax calculator inspired by
 
 ---
 
-## 🧮 Dutch ZZP Tax Comparison (2025 vs. 2026)
+## 🧮 Dutch ZZP Tax Comparison (2025–2027)
 
-| Parameter | 2025 Rules | 2026 Rules |
-| :--- | :--- | :--- |
-| **Zelfstandigenaftrek** | €2,470 (≥ 1,225 hrs) | €1,200 (≥ 1,225 hrs) |
-| **Startersaftrek** | €2,123 | €2,123 |
-| **MKB-Winstvrijstelling** | 12.70% | 12.70% |
-| **Zvw Rate (Freelancers)** | 5.26% (max base €75,864) | 4.85% (max base €79,409) |
-| **Box 1 Bracket 1** | €0 – €38,441 @ 35.82% | €0 – €38,883 @ 35.75% |
-| **Box 1 Bracket 2** | €38,441 – €76,817 @ 37.48% | €38,883 – €78,426 @ 37.56% |
-| **Box 1 Bracket 3** | Above €76,817 @ 49.50% | Above €78,426 @ 49.50% |
-| **General Tax Credit (AHK)** | Max €3,068, phase-out 6.337% above €28,406 | Max €3,115, phase-out 6.398% above €29,736 |
-| **Arbeidskorting (max)** | €5,599 at €43,071; €0 from €129,078 | €5,685 at €45,592; €0 from €132,920 |
-| **Tariefsaanpassing** | 12.02% (deductions capped at 37.48%) | 11.94% (deductions capped at 37.56%) |
+| Parameter | 2025 Rules | 2026 Rules | 2027 Rules |
+| :--- | :--- | :--- | :--- |
+| **Zelfstandigenaftrek** | €2,470 (≥ 1,225 hrs) | €1,200 (≥ 1,225 hrs) | €900 (≥ 1,225 hrs) |
+| **Startersaftrek** | €2,123 | €2,123 | €10 \* |
+| **MKB-Winstvrijstelling** | 12.70% | 12.70% | 12.70% |
+| **Zvw Rate (Freelancers)** | 5.26% (max base €75,864) | 4.85% (max base €79,409) | 5.02% (max base €82,543) |
+| **Box 1 Bracket 1** | €0 – €38,441 @ 35.82% | €0 – €38,883 @ 35.75% | €0 – €39,337 @ 35.84% \* |
+| **Box 1 Bracket 2** | €38,441 – €76,817 @ 37.48% | €38,883 – €78,426 @ 37.56% | €39,337 – €80,819 @ 38.02% \* |
+| **Box 1 Bracket 3** | Above €76,817 @ 49.50% | Above €78,426 @ 49.50% | Above €80,819 @ 49.50% \* |
+| **General Tax Credit (AHK)** | Max €3,068, phase-out 6.337% above €28,406 | Max €3,115, phase-out 6.398% above €29,736 | Max €3,164, phase-out 6.340% above €30,910 \* |
+| **Arbeidskorting (max)** | €5,599 at €43,071; €0 from €129,078 | €5,685 at €45,592; €0 from €132,920 | Not published yet: 2026 table used \* |
+| **Tariefsaanpassing** | 12.02% (deductions capped at 37.48%) | 11.94% (deductions capped at 37.56%) | 11.48% (deductions capped at 38.02%) \* |
 
-Sources: Belastingdienst (checked 2026-12-05). Each value has its source URL in `js/tax-engine.js`.
+\* Provisional (checked 2026-12-05): the Eerste Kamer has not yet voted on the Belastingplan 2027, or the final figure is not published. The 2027 phase-out percentage is derived from the amended maximum, threshold and top-bracket start; it is not yet published.
+
+Sources: Belastingdienst, Belastingplan 2027 (Kamerstukken 37022) and Staatscourant (checked 2026-12-05). Each value has its source URL in `js/tax-engine.js`.
 
 ---
 
