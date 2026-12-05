@@ -223,3 +223,19 @@ Built 10 pages into dist/
 ~~~
 
 The build also printed the expected pre-existing warnings for an empty contact email and the later-task about, disclosure, and privacy pages.
+
+## Fix round 5 — 2026-12-05
+
+### Changes
+
+- Replaced the hard-typed rate in the MKB guide heading with “Waarover bereken je de mkb-winstvrijstelling?”, so the heading cannot diverge from the rendered engine rate.
+- Clarified that both 2027 example figures are provisional because the Belastingplan 2027 is still before the Eerste Kamer, while the MKB percentage itself is fixed.
+- The guide body is 745 words.
+
+### Verification
+
+`node --test tests/content.test.js` — 2 passed, 0 failed.
+
+`npm test` — 89 passed, 0 failed.
+
+`node build.js` — built 10 pages into `dist/`; only the expected existing warnings appeared for the empty contact email and later-task about, disclosure, and privacy pages.
