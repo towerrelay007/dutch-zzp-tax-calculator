@@ -226,7 +226,7 @@
                                 </button>
                                 <div class="tip-box">
                                     <span class="tip-bubble" data-i18n="tipAOV">
-                                        Premiums paid for an individual disability insurance policy (AOV) are 100% tax-deductible in Box 1.
+                                        Premiums for an individual disability insurance (AOV) with periodic payouts are deductible in Box 1 as a personal deduction (uitgaven voor inkomensvoorzieningen), not as a business cost.
                                     </span>
                                     <div class="w-2 h-2 bg-slate-900 rotate-45 -mt-1 border-r border-b border-slate-700/80"></div>
                                 </div>
@@ -371,7 +371,7 @@
                             <span id="periodGross" class="text-base font-bold text-slate-900 font-mono-num">€0</span>
                         </div>
                         <div class="py-1.5">
-                            <span data-i18n="periodExpensesLabel" class="text-xs text-slate-500 font-medium block">Expenses & AOV</span>
+                            <span data-i18n="periodExpensesLabel" class="text-xs text-slate-500 font-medium block">Expenses</span>
                             <span id="periodExpenses" class="text-base font-bold text-slate-700 font-mono-num">-€0</span>
                         </div>
                         <div class="py-1.5">
@@ -399,13 +399,13 @@
                     <div class="h-3 rounded-full bg-slate-100 overflow-hidden flex w-full">
                         <div id="distNetBar" class="bg-emerald-500 h-full transition-all duration-300" style="width: 50%" title="Net Income"></div>
                         <div id="distTaxBar" class="bg-rose-500 h-full transition-all duration-300" style="width: 30%" title="Taxes & Zvw"></div>
-                        <div id="distPensionBar" class="bg-indigo-500 h-full transition-all duration-300" style="width: 10%" title="Pension Deposit"></div>
+                        <div id="distPensionBar" class="bg-indigo-500 h-full transition-all duration-300" style="width: 10%" title="Pension & AOV"></div>
                         <div id="distExpBar" class="bg-slate-400 h-full transition-all duration-300" style="width: 10%" title="Operating Expenses"></div>
                     </div>
                     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-2.5 text-xs font-medium">
                         <div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500"></span><span data-i18n="distNet" class="text-slate-600">Net Take-Home:</span> <span id="distNetLabel" class="font-mono-num font-bold text-slate-900">0%</span></div>
                         <div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-rose-500"></span><span data-i18n="distTax" class="text-slate-600">Tax & Zvw:</span> <span id="distTaxLabel" class="font-mono-num font-bold text-slate-900">0%</span></div>
-                        <div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-indigo-500"></span><span data-i18n="distPension" class="text-slate-600">Pension:</span> <span id="distPensionLabel" class="font-mono-num font-bold text-slate-900">0%</span></div>
+                        <div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-indigo-500"></span><span data-i18n="distPension" class="text-slate-600">Pension & AOV:</span> <span id="distPensionLabel" class="font-mono-num font-bold text-slate-900">0%</span></div>
                         <div class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-slate-400"></span><span data-i18n="distExp" class="text-slate-600">Expenses:</span> <span id="distExpLabel" class="font-mono-num font-bold text-slate-900">0%</span></div>
                     </div>
                 </div>
@@ -428,7 +428,7 @@
 
                         <!-- Expenses -->
                         <div class="flex justify-between py-1.5 border-b border-slate-100">
-                            <span data-i18n="rowExpenses" class="text-slate-600">Operating Expenses & AOV Insurance</span>
+                            <span data-i18n="rowExpenses" class="text-slate-600">Operating Expenses</span>
                             <span id="outExpenses" class="font-semibold text-slate-700 font-mono-num">-€0</span>
                         </div>
 
@@ -539,7 +539,7 @@
                                     </button>
                                     <div class="tip-box">
                                         <span class="tip-bubble" data-i18n="tipZvw">
-                                            Mandatory income-dependent healthcare contribution. In 2026: 4.85% capped at €79,409 base (max €3,851). In 2025: 5.32% capped at €75,860.
+                                            Mandatory income-dependent healthcare contribution over your taxable business profit (AOV and lijfrente do not lower it). In 2026: 4.85% capped at €79,409 base (max €3,851). In 2025: 5.26% capped at €75,864 (max €3,990).
                                         </span>
                                         <div class="w-2 h-2 bg-slate-900 rotate-45 -mt-1 border-r border-b border-slate-700/80"></div>
                                     </div>
@@ -548,20 +548,20 @@
                             <span id="outZvw" class="font-semibold text-rose-600 font-mono-num">-€0</span>
                         </div>
 
-                        <!-- Pension -->
+                        <!-- Personal deductions: AOV + lijfrente -->
                         <div class="flex justify-between py-1.5 border-b border-slate-100">
                             <div class="flex items-center gap-1.5">
-                                <span data-i18n="rowPension" class="text-slate-600">Pension / Lijfrente Deduction</span>
+                                <span data-i18n="rowPersonalDeductions" class="text-slate-600">Personal deductions (AOV, lijfrente)</span>
                                 <!-- Tooltip -->
                                 <div class="tip-container">
-                                    <button type="button" class="text-slate-400 hover:text-blue-600 transition-colors p-0.5 rounded-full focus:outline-none cursor-pointer" aria-label="Pension Deduction Explanation">
+                                    <button type="button" class="text-slate-400 hover:text-blue-600 transition-colors p-0.5 rounded-full focus:outline-none cursor-pointer" aria-label="Personal Deductions Explanation">
                                         <svg class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor">
                                             <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd" />
                                         </svg>
                                     </button>
                                     <div class="tip-box">
-                                        <span class="tip-bubble" data-i18n="tipPension">
-                                            Tax-deductible deposits into an approved private annuity / pension account (lijfrente) within your annual allowance (jaarruimte).
+                                        <span class="tip-bubble" data-i18n="tipPersonalDeductions">
+                                            AOV premiums and lijfrente deposits (uitgaven voor inkomensvoorzieningen). They lower your Box 1 taxable income, but not your business profit or the Zvw base.
                                         </span>
                                         <div class="w-2 h-2 bg-slate-900 rotate-45 -mt-1 border-r border-b border-slate-700/80"></div>
                                     </div>
@@ -583,7 +583,7 @@
                                     </button>
                                     <div class="tip-box">
                                         <span class="tip-bubble" data-i18n="tipTaxableIncome">
-                                            Box 1 taxable income (Fiscale winst minus deductible pension contributions).
+                                            Box 1 taxable income (Fiscale winst minus AOV premiums and lijfrente deposits).
                                         </span>
                                         <div class="w-2 h-2 bg-slate-900 rotate-45 -mt-1 border-r border-b border-slate-700/80"></div>
                                     </div>
@@ -594,7 +594,7 @@
 
                         <!-- Box 1 gross tax -->
                         <div class="flex justify-between py-1.5 border-b border-slate-100">
-                            <span data-i18n="rowBox1Gross" class="text-slate-600">Gross Box 1 Tax (before credits)</span>
+                            <span data-i18n="rowBox1Gross" class="text-slate-600">Gross Box 1 Tax (before credits, incl. tariefsaanpassing)</span>
                             <span id="outBox1Gross" class="font-semibold text-slate-700 font-mono-num">€0</span>
                         </div>
 

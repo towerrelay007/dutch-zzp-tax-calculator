@@ -336,8 +336,9 @@ export function recalculateAndRender() {
     if (res.grossRevenue > 0) {
       netShare = Math.max(0, (res.netAnnual / res.grossRevenue) * 100);
       taxShare = Math.max(0, ((res.finalBox1Tax + res.zvwContribution) / res.grossRevenue) * 100);
-      pensionShare = Math.max(0, (res.pensionDeduction / res.grossRevenue) * 100);
-      expShare = Math.max(0, (res.totalExpenses / res.grossRevenue) * 100);
+      // AOV is grouped with pension: both are personal deductions (uitgaven voor inkomensvoorzieningen).
+      pensionShare = Math.max(0, ((res.pensionDeduction + res.aovDeduction) / res.grossRevenue) * 100);
+      expShare = Math.max(0, (res.operatingExpenses / res.grossRevenue) * 100);
     }
 
     if (elements.distNetBar) elements.distNetBar.style.width = `${netShare.toFixed(1)}%`;
@@ -352,7 +353,7 @@ export function recalculateAndRender() {
 
     // Render Step-by-Step Table
     if (elements.outRevenue) elements.outRevenue.innerText = formatCurrency(res.grossRevenue);
-    if (elements.outExpenses) elements.outExpenses.innerText = formatDeduction(res.totalExpenses);
+    if (elements.outExpenses) elements.outExpenses.innerText = formatDeduction(res.operatingExpenses);
     if (elements.outProfitBefore) elements.outProfitBefore.innerText = formatCurrency(res.profitBeforeDeductions);
     if (elements.outZA) elements.outZA.innerText = formatDeduction(res.zelfstandigenaftrek);
     if (elements.outStarters) elements.outStarters.innerText = formatDeduction(res.startersaftrek);
@@ -365,7 +366,8 @@ export function recalculateAndRender() {
     }
     if (elements.outZvw) elements.outZvw.innerText = formatDeduction(res.zvwContribution);
 
-    if (elements.outPensionDed) elements.outPensionDed.innerText = formatDeduction(res.pensionDeduction);
+    // Personal deductions row: AOV + lijfrente
+    if (elements.outPensionDed) elements.outPensionDed.innerText = formatDeduction(res.aovDeduction + res.pensionDeduction);
     if (elements.outTaxableIncome) elements.outTaxableIncome.innerText = formatCurrency(res.taxableIncomeBox1);
     if (elements.outBox1Gross) elements.outBox1Gross.innerText = formatCurrency(res.box1GrossTax);
     if (elements.outCredits) elements.outCredits.innerText = formatDeduction(res.totalTaxCredits);

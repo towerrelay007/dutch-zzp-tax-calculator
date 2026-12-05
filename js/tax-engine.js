@@ -2,27 +2,80 @@
  * Pure mathematical Dutch ZZP tax calculator engine for years 2025 and 2026.
  * Implements Box 1 brackets, general tax credit (Algemene heffingskorting),
  * labor credit (Arbeidskorting), entrepreneurial deductions (Zelfstandigenaftrek & Startersaftrek),
- * MKB-winstvrijstelling, and Zvw healthcare contribution.
+ * MKB-winstvrijstelling, tariefsaanpassing, and Zvw healthcare contribution.
+ *
+ * VERIFIED AGAINST OFFICIAL SOURCES on 2026-12-05 (values below people below AOW age).
+ *
+ * Key                         2025          2026          Source
+ * b1Limit / r1                38441 35.82%  38883 35.75%  [BOX1]
+ * b2Limit / r2                76817 37.48%  78426 37.56%  [BOX1]
+ * r3                          49.50%        49.50%        [BOX1]
+ * mkbRate                     12.7%         12.7%         [MKB25] [MKB26]
+ * zelfstandigenaftrek         2470          1200          [ZA25] [ZA26]
+ * startersaftrek              2123          2123          [ZA25] [ZA26]
+ * zvwRate                     5.26% (fix)   4.85%         [ZVW]
+ * zvwCap                      75864 (fix)   79409         [ZVW]
+ * maxAlgemeneHeffingskorting  3068          3115          [AHK25] [AHK26]
+ * ahkThreshold                28406         29736         [AHK25] [AHK26]
+ * ahkRate                     6.337%        6.398%        [AHK25] [AHK26]
+ * arbeidskorting brackets     fixed (were 2024 values)    [AK25] [AK26]
+ * tariefsaanpassingRate       12.02%        11.94%        [TA]
+ *
+ * Rules confirmed:
+ * (a) AOV premiums are NOT business costs. They are a personal deduction in Box 1
+ *     ("uitgave voor andere inkomensvoorzieningen"). [AOV]
+ * (b) Zvw bijdrage-inkomen for ondernemers = belastbare winst uit onderneming,
+ *     determined under afdeling 3.2 Wet IB 2001 (art. 43 Zvw) = profit after ondernemersaftrek
+ *     and MKB-winstvrijstelling. Uitgaven voor inkomensvoorzieningen (AOV, lijfrente) are
+ *     afdeling 3.7 deductions from Box 1 income, so they do NOT lower the Zvw base. [ZVWLAW]
+ * (c) Arbeidskorting base (arbeidsinkomen) = "winst uit onderneming vóór ondernemersaftrek en
+ *     mkb-winstvrijstelling". [AKBASE]
+ *     AHK phase-out base = verzamelinkomen; with only Box 1 income modelled here this is
+ *     taxableIncomeBox1 (after AOV and lijfrente). [AHK25] [AHK26]
+ * (d) Tariefsaanpassing: if Box 1 income without the listed aftrekposten exceeds the bracket-2
+ *     limit, the benefit of zelfstandigenaftrek (incl. startersaftrek) and MKB-winstvrijstelling is
+ *     limited to the bracket-2 rate. Extra tax = rate x min(those deductions, Box 1 income +
+ *     those deductions - b2Limit). AOV and lijfrente are not on the list. [TA]
+ * (e) Zelfstandigenaftrek is capped at profit before ondernemersaftrek, except with startersaftrek
+ *     (then a loss can arise and be carried over). This engine models only this year's income,
+ *     so it shows the part that can be used this year; tax is the same. [ZA26]
+ *
+ * [BOX1]  https://www.belastingdienst.nl/wps/wcm/connect/nl/werk-en-inkomen/content/hoeveel-inkomstenbelasting-betalen
+ * [MKB25] https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/zakelijk/winst/inkomstenbelasting/verandering_inkomstenbelasting_vorige_jaren/veranderingen-inkomstenbelasting-2025/mkb-winstvrijstelling-2025
+ * [MKB26] https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/zakelijk/winst/inkomstenbelasting/veranderingen-inkomstenbelasting-2026/mkb-winstvrijstelling-2026
+ * [ZA25]  https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2025/ondernemersaftrek_en_investeringsaftrek
+ * [ZA26]  https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/zakelijk/winst/inkomstenbelasting/veranderingen-inkomstenbelasting-2026/ondernemersaftrek-2026/zelfstandigenaftrek-2026
+ * [ZVW]   https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/prive/werk_en_inkomen/zorgverzekeringswet/veranderingen-bijdrage-zvw/percentages-zvw
+ * [ZVWLAW] https://wetten.overheid.nl/BWBR0018450 (art. 43 Zvw); text quoted in https://zoek.officielebekendmakingen.nl/kst-29763-3.html
+ * [AHK25] https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/prive/inkomstenbelasting/heffingskortingen_boxen_tarieven/heffingskortingen/algemene_heffingskorting/tabel-algemene-heffingskorting-2025
+ * [AHK26] https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/prive/inkomstenbelasting/heffingskortingen_boxen_tarieven/heffingskortingen/algemene_heffingskorting/tabel-algemene-heffingskorting-2026
+ * [AK25]  https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/prive/inkomstenbelasting/heffingskortingen_boxen_tarieven/heffingskortingen/arbeidskorting/tabel-arbeidskorting-2025
+ * [AK26]  https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/prive/inkomstenbelasting/heffingskortingen_boxen_tarieven/heffingskortingen/arbeidskorting/tabel-arbeidskorting-2026
+ * [AKBASE] https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/prive/inkomstenbelasting/heffingskortingen_boxen_tarieven/heffingskortingen/arbeidskorting/inkomen_uit_werk
+ * [TA]    https://www.belastingdienst.nl/wps/wcm/connect/nl/aftrek-en-kortingen/content/afbouw-tarief-aftrekposten-bij-hoog-inkomen
+ * [AOV]   https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/zakelijk/winst/inkomstenbelasting/inkomstenbelasting_voor_ondernemers/arbeidsongeschiktheidsverzekering-voor-ondernemers
  */
 
 export const TAX_CONFIG = {
   2026: {
     year: 2026,
-    b1Limit: 38883,
-    b2Limit: 78426,
-    r1: 0.3575,
-    r2: 0.3756,
-    r3: 0.4950,
-    mkbRate: 0.1270,
-    zelfstandigenaftrek: 1200,
-    startersaftrek: 2123,
-    zvwRate: 0.0485,
-    zvwCap: 79409,
-    maxAlgemeneHeffingskorting: 3115,
-    ahkThreshold: 29736,
-    ahkRate: 0.06398,
+    b1Limit: 38883, // https://www.belastingdienst.nl/wps/wcm/connect/nl/werk-en-inkomen/content/hoeveel-inkomstenbelasting-betalen
+    b2Limit: 78426, // https://www.belastingdienst.nl/wps/wcm/connect/nl/werk-en-inkomen/content/hoeveel-inkomstenbelasting-betalen
+    r1: 0.3575, // https://www.belastingdienst.nl/wps/wcm/connect/nl/werk-en-inkomen/content/hoeveel-inkomstenbelasting-betalen
+    r2: 0.3756, // https://www.belastingdienst.nl/wps/wcm/connect/nl/werk-en-inkomen/content/hoeveel-inkomstenbelasting-betalen
+    r3: 0.4950, // https://www.belastingdienst.nl/wps/wcm/connect/nl/werk-en-inkomen/content/hoeveel-inkomstenbelasting-betalen
+    mkbRate: 0.1270, // https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/zakelijk/winst/inkomstenbelasting/veranderingen-inkomstenbelasting-2026/mkb-winstvrijstelling-2026
+    zelfstandigenaftrek: 1200, // https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/zakelijk/winst/inkomstenbelasting/veranderingen-inkomstenbelasting-2026/ondernemersaftrek-2026/zelfstandigenaftrek-2026
+    startersaftrek: 2123, // https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2026/ondernemersaftrek_en_investeringsaftrek
+    zvwRate: 0.0485, // https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/prive/werk_en_inkomen/zorgverzekeringswet/veranderingen-bijdrage-zvw/percentages-zvw
+    zvwCap: 79409, // https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/prive/werk_en_inkomen/zorgverzekeringswet/veranderingen-bijdrage-zvw/percentages-zvw
+    maxAlgemeneHeffingskorting: 3115, // https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/prive/inkomstenbelasting/heffingskortingen_boxen_tarieven/heffingskortingen/algemene_heffingskorting/tabel-algemene-heffingskorting-2026
+    ahkThreshold: 29736, // https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/prive/inkomstenbelasting/heffingskortingen_boxen_tarieven/heffingskortingen/algemene_heffingskorting/tabel-algemene-heffingskorting-2026
+    ahkRate: 0.06398, // https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/prive/inkomstenbelasting/heffingskortingen_boxen_tarieven/heffingskortingen/algemene_heffingskorting/tabel-algemene-heffingskorting-2026
+    tariefsaanpassingRate: 0.1194, // https://www.belastingdienst.nl/wps/wcm/connect/nl/aftrek-en-kortingen/content/afbouw-tarief-aftrekposten-bij-hoog-inkomen
+    // https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/prive/inkomstenbelasting/heffingskortingen_boxen_tarieven/heffingskortingen/arbeidskorting/tabel-arbeidskorting-2026
     calculateArbeidskorting: (income) => {
-      if (income <= 0) return 0;
+      if (!(income > 0)) return 0;
       if (income <= 11965) {
         return income * 0.08324;
       } else if (income <= 25845) {
@@ -37,29 +90,31 @@ export const TAX_CONFIG = {
   },
   2025: {
     year: 2025,
-    b1Limit: 38441,
-    b2Limit: 76817,
-    r1: 0.3582,
-    r2: 0.3748,
-    r3: 0.4950,
-    mkbRate: 0.1270,
-    zelfstandigenaftrek: 2470,
-    startersaftrek: 2123,
-    zvwRate: 0.0532,
-    zvwCap: 75860,
-    maxAlgemeneHeffingskorting: 3068,
-    ahkThreshold: 28406,
-    ahkRate: 0.06337,
+    b1Limit: 38441, // https://www.belastingdienst.nl/wps/wcm/connect/nl/werk-en-inkomen/content/hoeveel-inkomstenbelasting-betalen
+    b2Limit: 76817, // https://www.belastingdienst.nl/wps/wcm/connect/nl/werk-en-inkomen/content/hoeveel-inkomstenbelasting-betalen
+    r1: 0.3582, // https://www.belastingdienst.nl/wps/wcm/connect/nl/werk-en-inkomen/content/hoeveel-inkomstenbelasting-betalen
+    r2: 0.3748, // https://www.belastingdienst.nl/wps/wcm/connect/nl/werk-en-inkomen/content/hoeveel-inkomstenbelasting-betalen
+    r3: 0.4950, // https://www.belastingdienst.nl/wps/wcm/connect/nl/werk-en-inkomen/content/hoeveel-inkomstenbelasting-betalen
+    mkbRate: 0.1270, // https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/zakelijk/winst/inkomstenbelasting/verandering_inkomstenbelasting_vorige_jaren/veranderingen-inkomstenbelasting-2025/mkb-winstvrijstelling-2025
+    zelfstandigenaftrek: 2470, // https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2025/ondernemersaftrek_en_investeringsaftrek
+    startersaftrek: 2123, // https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2025/ondernemersaftrek_en_investeringsaftrek
+    zvwRate: 0.0526, // https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2025/inkomensafhankelijke_bijdrage_zorgverzekeringswet
+    zvwCap: 75864, // https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2025/inkomensafhankelijke_bijdrage_zorgverzekeringswet
+    maxAlgemeneHeffingskorting: 3068, // https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/prive/inkomstenbelasting/heffingskortingen_boxen_tarieven/heffingskortingen/algemene_heffingskorting/tabel-algemene-heffingskorting-2025
+    ahkThreshold: 28406, // https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/prive/inkomstenbelasting/heffingskortingen_boxen_tarieven/heffingskortingen/algemene_heffingskorting/tabel-algemene-heffingskorting-2025
+    ahkRate: 0.06337, // https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/prive/inkomstenbelasting/heffingskortingen_boxen_tarieven/heffingskortingen/algemene_heffingskorting/tabel-algemene-heffingskorting-2025
+    tariefsaanpassingRate: 0.1202, // https://www.belastingdienst.nl/wps/wcm/connect/nl/aftrek-en-kortingen/content/afbouw-tarief-aftrekposten-bij-hoog-inkomen
+    // https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/prive/inkomstenbelasting/heffingskortingen_boxen_tarieven/heffingskortingen/arbeidskorting/tabel-arbeidskorting-2025
     calculateArbeidskorting: (income) => {
-      if (income <= 0) return 0;
-      if (income <= 11490) {
-        return income * 0.08425;
-      } else if (income <= 24820) {
-        return 968 + 0.31433 * (income - 11490);
-      } else if (income <= 43770) {
-        return 5158 + 0.02471 * (income - 24820);
-      } else if (income <= 130191) {
-        return Math.max(0, 5626 - 0.06510 * (income - 43770));
+      if (!(income > 0)) return 0;
+      if (income <= 12169) {
+        return income * 0.08053;
+      } else if (income <= 26288) {
+        return 980 + 0.30030 * (income - 12169);
+      } else if (income <= 43071) {
+        return 5220 + 0.02258 * (income - 26288);
+      } else if (income <= 129078) {
+        return Math.max(0, 5599 - 0.06510 * (income - 43071));
       }
       return 0;
     }
@@ -67,11 +122,34 @@ export const TAX_CONFIG = {
 };
 
 /**
- * Calculates Box 1 tax, general tax credit, and labor tax credit.
+ * Tariefsaanpassing: limits the benefit of ondernemersaftrek and MKB-winstvrijstelling
+ * to the bracket-2 rate for income in the top bracket.
+ * https://www.belastingdienst.nl/wps/wcm/connect/nl/aftrek-en-kortingen/content/afbouw-tarief-aftrekposten-bij-hoog-inkomen
+ * @param {number} taxableIncome Box 1 income after all deductions.
+ * @param {number} restrictedDeductions Zelfstandigenaftrek + startersaftrek + MKB-winstvrijstelling.
  */
-export function calculateBox1Tax(taxableIncome, laborIncome, config) {
-  if (taxableIncome <= 0) {
+export function calculateTariefsaanpassing(taxableIncome, restrictedDeductions, config) {
+  const deductions = Math.max(0, restrictedDeductions || 0);
+  const income = Math.max(0, taxableIncome || 0);
+  const testAmount = income + deductions - config.b2Limit;
+  if (deductions <= 0 || testAmount <= 0) return 0;
+  return Math.min(deductions, testAmount) * config.tariefsaanpassingRate;
+}
+
+/**
+ * Calculates Box 1 tax, general tax credit, and labor tax credit.
+ * @param {number} taxableIncome Box 1 taxable income (verzamelinkomen here); base for brackets and AHK.
+ * @param {number} laborIncome Arbeidsinkomen: profit before ondernemersaftrek and MKB; base for arbeidskorting.
+ * @param {object} config TAX_CONFIG entry.
+ * @param {number} [restrictedDeductions=0] Deductions subject to the tariefsaanpassing.
+ */
+export function calculateBox1Tax(taxableIncome, laborIncome, config, restrictedDeductions = 0) {
+  const arbeidskorting = config.calculateArbeidskorting(Math.max(0, laborIncome || 0));
+
+  if (!(taxableIncome > 0)) {
     return {
+      bracketTax: 0,
+      tariefsaanpassing: 0,
       grossTax: 0,
       algemeneHeffingskorting: 0,
       arbeidskorting: 0,
@@ -80,30 +158,32 @@ export function calculateBox1Tax(taxableIncome, laborIncome, config) {
     };
   }
 
-  let grossTax = 0;
+  let bracketTax = 0;
   if (taxableIncome <= config.b1Limit) {
-    grossTax = taxableIncome * config.r1;
+    bracketTax = taxableIncome * config.r1;
   } else if (taxableIncome <= config.b2Limit) {
-    grossTax = (config.b1Limit * config.r1) + ((taxableIncome - config.b1Limit) * config.r2);
+    bracketTax = (config.b1Limit * config.r1) + ((taxableIncome - config.b1Limit) * config.r2);
   } else {
-    grossTax = (config.b1Limit * config.r1) +
-               ((config.b2Limit - config.b1Limit) * config.r2) +
-               ((taxableIncome - config.b2Limit) * config.r3);
+    bracketTax = (config.b1Limit * config.r1) +
+                 ((config.b2Limit - config.b1Limit) * config.r2) +
+                 ((taxableIncome - config.b2Limit) * config.r3);
   }
 
-  // Algemene Heffingskorting
+  const tariefsaanpassing = calculateTariefsaanpassing(taxableIncome, restrictedDeductions, config);
+  const grossTax = bracketTax + tariefsaanpassing;
+
+  // Algemene Heffingskorting (phase-out over verzamelinkomen)
   let ahk = config.maxAlgemeneHeffingskorting;
   if (taxableIncome > config.ahkThreshold) {
     ahk = Math.max(0, config.maxAlgemeneHeffingskorting - config.ahkRate * (taxableIncome - config.ahkThreshold));
   }
 
-  // Arbeidskorting (based on labor income / profit)
-  const arbeidskorting = config.calculateArbeidskorting(laborIncome || taxableIncome);
-
   const totalCredits = Math.min(grossTax, ahk + arbeidskorting);
   const finalTax = Math.max(0, grossTax - totalCredits);
 
   return {
+    bracketTax,
+    tariefsaanpassing,
     grossTax,
     algemeneHeffingskorting: ahk,
     arbeidskorting,
@@ -132,8 +212,9 @@ export function calculateZZPTax(inputs = {}) {
   const aovInsurance = Math.max(0, parseFloat(inputs.aovInsurance) || 0);
   const pensionContribution = Math.max(0, parseFloat(inputs.pensionContribution) || 0);
 
-  const totalExpenses = operatingExpenses + aovInsurance;
-  const profitBeforeDeductions = Math.max(0, grossRevenue - totalExpenses);
+  // AOV premiums are a personal deduction (uitgaven voor inkomensvoorzieningen), not a business cost.
+  const totalExpenses = operatingExpenses;
+  const profitBeforeDeductions = Math.max(0, grossRevenue - operatingExpenses);
 
   const hasUrencriterium = Boolean(inputs.hasUrencriterium);
   const hasStartersaftrek = Boolean(inputs.hasStartersaftrek);
@@ -156,18 +237,21 @@ export function calculateZZPTax(inputs = {}) {
   const mkbWinstvrijstelling = profitAfterEntrepreneurDeductions * config.mkbRate;
   const taxableProfit = Math.max(0, profitAfterEntrepreneurDeductions - mkbWinstvrijstelling);
 
-  // Zvw Healthcare Tax (capped)
+  // Zvw (capped). Bijdrage-inkomen = belastbare winst uit onderneming (art. 43 Zvw), so AOV and
+  // lijfrente do not lower it. https://zoek.officielebekendmakingen.nl/kst-29763-3.html
   const zvwBase = Math.min(taxableProfit, config.zvwCap);
   const zvwContribution = zvwBase * config.zvwRate;
 
-  // Box 1 Taxable Income
-  const taxableIncomeBox1 = Math.max(0, taxableProfit - pensionContribution);
+  // Box 1 taxable income: belastbare winst minus uitgaven voor inkomensvoorzieningen (AOV + lijfrente).
+  const aovDeduction = aovInsurance;
+  const taxableIncomeBox1 = Math.max(0, taxableProfit - aovDeduction - pensionContribution);
 
-  // Box 1 Income Tax
-  const box1Result = calculateBox1Tax(taxableIncomeBox1, profitAfterEntrepreneurDeductions, config);
+  // Box 1 Income Tax. Arbeidskorting uses arbeidsinkomen = profit before ondernemersaftrek and MKB.
+  const restrictedDeductions = totalEntrepreneurDeductions + mkbWinstvrijstelling;
+  const box1Result = calculateBox1Tax(taxableIncomeBox1, profitBeforeDeductions, config, restrictedDeductions);
 
   // Net annual take-home
-  const netAnnual = grossRevenue - totalExpenses - zvwContribution - box1Result.finalTax - pensionContribution;
+  const netAnnual = grossRevenue - operatingExpenses - zvwContribution - box1Result.finalTax - pensionContribution - aovDeduction;
   const netMonthly = netAnnual / 12;
 
   // Period divisions
@@ -186,6 +270,7 @@ export function calculateZZPTax(inputs = {}) {
       zvw: zvwContribution,
       tax: box1Result.finalTax,
       pension: pensionContribution,
+      aov: aovDeduction,
       net: netAnnual
     },
     quarter: {
@@ -196,6 +281,7 @@ export function calculateZZPTax(inputs = {}) {
       zvw: zvwContribution / 4,
       tax: box1Result.finalTax / 4,
       pension: pensionContribution / 4,
+      aov: aovDeduction / 4,
       net: netAnnual / 4
     },
     month: {
@@ -206,6 +292,7 @@ export function calculateZZPTax(inputs = {}) {
       zvw: zvwContribution / 12,
       tax: box1Result.finalTax / 12,
       pension: pensionContribution / 12,
+      aov: aovDeduction / 12,
       net: netMonthly
     },
     week: {
@@ -216,6 +303,7 @@ export function calculateZZPTax(inputs = {}) {
       zvw: zvwContribution / workingWeeks,
       tax: box1Result.finalTax / workingWeeks,
       pension: pensionContribution / workingWeeks,
+      aov: aovDeduction / workingWeeks,
       net: netAnnual / workingWeeks
     },
     day: {
@@ -226,6 +314,7 @@ export function calculateZZPTax(inputs = {}) {
       zvw: workingDaysPerYear > 0 ? zvwContribution / workingDaysPerYear : 0,
       tax: workingDaysPerYear > 0 ? box1Result.finalTax / workingDaysPerYear : 0,
       pension: workingDaysPerYear > 0 ? pensionContribution / workingDaysPerYear : 0,
+      aov: workingDaysPerYear > 0 ? aovDeduction / workingDaysPerYear : 0,
       net: workingDaysPerYear > 0 ? netAnnual / workingDaysPerYear : 0
     },
     hour: {
@@ -236,6 +325,7 @@ export function calculateZZPTax(inputs = {}) {
       zvw: billableHours > 0 ? (zvwContribution / billableHours) : 0,
       tax: billableHours > 0 ? (box1Result.finalTax / billableHours) : 0,
       pension: billableHours > 0 ? (pensionContribution / billableHours) : 0,
+      aov: billableHours > 0 ? (aovDeduction / billableHours) : 0,
       net: billableHours > 0 ? (netAnnual / billableHours) : 0
     }
   };
@@ -262,6 +352,7 @@ export function calculateZZPTax(inputs = {}) {
       hasStartersaftrek
     },
     grossRevenue,
+    operatingExpenses,
     totalExpenses,
     profitBeforeDeductions,
     zelfstandigenaftrek,
@@ -274,7 +365,11 @@ export function calculateZZPTax(inputs = {}) {
     zvwCap: config.zvwCap,
     zvwRate: config.zvwRate,
     pensionDeduction: pensionContribution,
+    aovDeduction,
+    personalDeductions: aovDeduction + pensionContribution,
     taxableIncomeBox1,
+    box1BracketTax: box1Result.bracketTax,
+    tariefsaanpassing: box1Result.tariefsaanpassing,
     box1GrossTax: box1Result.grossTax,
     algemeneHeffingskorting: box1Result.algemeneHeffingskorting,
     arbeidskorting: box1Result.arbeidskorting,

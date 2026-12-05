@@ -16,18 +16,20 @@ test('calculates 2026 tax correctly with standard inputs', () => {
   });
 
   assert.equal(result.grossRevenue, 202500);
-  assert.equal(result.totalExpenses, 15000);
-  assert.equal(result.profitBeforeDeductions, 187500);
+  // AOV (5000) is a personal deduction, not a business cost.
+  assert.equal(result.totalExpenses, 10000);
+  assert.equal(result.aovDeduction, 5000);
+  assert.equal(result.profitBeforeDeductions, 192500);
   assert.equal(result.zelfstandigenaftrek, 1200);
   assert.equal(result.startersaftrek, 0);
-  assert.equal(result.profitAfterEntrepreneurDeductions, 186300);
-  // MKB 12.7% of 186300 = 23660.10
-  assert.equal(Math.round(result.mkbWinstvrijstelling), 23660);
-  assert.equal(Math.round(result.taxableProfit), 162640);
-  // Zvw 4.85% of min(162640, 79409) = 3851.34
+  assert.equal(result.profitAfterEntrepreneurDeductions, 191300);
+  // MKB 12.7% of 191300 = 24295.10
+  assert.equal(Math.round(result.mkbWinstvrijstelling), 24295);
+  assert.equal(Math.round(result.taxableProfit), 167005);
+  // Zvw 4.85% of min(167004.90, 79409) = 3851.34
   assert.equal(Math.round(result.zvwContribution), 3851);
-  // Taxable Box 1 = 162640 - 15000 = 147640
-  assert.equal(Math.round(result.taxableIncomeBox1), 147640);
+  // Taxable Box 1 = 167004.90 - 5000 (AOV) - 15000 (lijfrente) = 147004.90
+  assert.equal(Math.round(result.taxableIncomeBox1), 147005);
   assert.ok(result.finalBox1Tax > 50000);
   assert.ok(result.netAnnual > 80000);
   assert.ok(result.netMonthly > 6000);
@@ -124,8 +126,8 @@ test('enforces exact Zvw caps for 2025 and 2026 at high profit', () => {
     hasUrencriterium: false,
     hasStartersaftrek: false
   });
-  // Max cap 75860 * 0.0532 = 4035.752
-  assert.equal(Math.round(res2025.zvwContribution), Math.round(75860 * 0.0532));
+  // Max cap 75864 * 0.0526 = 3990.4464 (official 2025: 5.26% up to EUR 75,864)
+  assert.equal(Math.round(res2025.zvwContribution), Math.round(75864 * 0.0526));
 
   const res2026 = calculateZZPTax({
     taxYear: 2026,
@@ -156,4 +158,155 @@ test('partially caps startersaftrek when profit is less than total allowances', 
   assert.equal(result.zelfstandigenaftrek, 2470);
   assert.equal(result.startersaftrek, 530);
   assert.equal(result.profitAfterEntrepreneurDeductions, 0);
+});
+
+// ---------------------------------------------------------------------------
+// Official-value checks (Task 1). Sources are listed in js/tax-engine.js.
+// ---------------------------------------------------------------------------
+
+test('2025 config matches official values', () => {
+  const c = TAX_CONFIG[2025];
+  assert.equal(c.b1Limit, 38441);
+  assert.equal(c.b2Limit, 76817);
+  assert.equal(c.r1, 0.3582);
+  assert.equal(c.r2, 0.3748);
+  assert.equal(c.r3, 0.4950);
+  assert.equal(c.mkbRate, 0.127);
+  assert.equal(c.zelfstandigenaftrek, 2470);
+  assert.equal(c.startersaftrek, 2123);
+  assert.equal(c.zvwRate, 0.0526); // was 0.0532
+  assert.equal(c.zvwCap, 75864);   // was 75860
+  assert.equal(c.maxAlgemeneHeffingskorting, 3068);
+  assert.equal(c.ahkThreshold, 28406);
+  assert.equal(c.ahkRate, 0.06337);
+  assert.equal(c.tariefsaanpassingRate, 0.1202);
+});
+
+test('2026 config matches official values', () => {
+  const c = TAX_CONFIG[2026];
+  assert.equal(c.b1Limit, 38883);
+  assert.equal(c.b2Limit, 78426);
+  assert.equal(c.r1, 0.3575);
+  assert.equal(c.r2, 0.3756);
+  assert.equal(c.r3, 0.4950);
+  assert.equal(c.mkbRate, 0.127);
+  assert.equal(c.zelfstandigenaftrek, 1200);
+  assert.equal(c.startersaftrek, 2123);
+  assert.equal(c.zvwRate, 0.0485);
+  assert.equal(c.zvwCap, 79409);
+  assert.equal(c.maxAlgemeneHeffingskorting, 3115);
+  assert.equal(c.ahkThreshold, 29736);
+  assert.equal(c.ahkRate, 0.06398);
+  assert.equal(c.tariefsaanpassingRate, 0.1194);
+});
+
+test('arbeidskorting 2025 and 2026 match official bracket points', () => {
+  // [arbeidsinkomen, official arbeidskorting] at each bracket boundary.
+  const points = {
+    2025: [[0, 0], [12169, 980], [26288, 5220], [43071, 5599], [129078, 0], [200000, 0]],
+    2026: [[0, 0], [11965, 996], [25845, 5300], [45592, 5685], [132920, 0], [200000, 0]]
+  };
+  for (const year of [2025, 2026]) {
+    for (const [income, expected] of points[year]) {
+      const got = TAX_CONFIG[year].calculateArbeidskorting(income);
+      assert.ok(Math.abs(got - expected) <= 1, `${year} arbeidskorting(${income}) = ${got}, expected ${expected}`);
+    }
+  }
+});
+
+test('arbeidskorting uses profit before ondernemersaftrek and MKB (arbeidsinkomen)', () => {
+  // 2026, profit 30000, ZA on. Arbeidsinkomen = 30000 (not 28800 and not after MKB).
+  // Official: 5300 + 1.950% x (30000 - 25845) = 5381.02
+  const res = calculateZZPTax({
+    taxYear: 2026, calculationMode: 'annual', annualRevenue: 30000,
+    operatingExpenses: 0, aovInsurance: 0, pensionContribution: 0,
+    hasUrencriterium: true, hasStartersaftrek: false
+  });
+  assert.ok(Math.abs(res.arbeidskorting - 5381.02) < 0.01, `arbeidskorting ${res.arbeidskorting}`);
+});
+
+test('tariefsaanpassing limits ondernemersaftrek and MKB benefit to the bracket-2 rate', () => {
+  // 2026, profit 100000, ZA on.
+  // ZA 1200 -> 98800; MKB 12.7% = 12547.60; taxable 86252.40.
+  // Restricted deductions = 1200 + 12547.60 = 13747.60.
+  // Test amount = 86252.40 + 13747.60 - 78426 = 21574 > 13747.60, so base = 13747.60.
+  // Tariefsaanpassing = 13747.60 x 11.94% = 1641.46
+  const res = calculateZZPTax({
+    taxYear: 2026, calculationMode: 'annual', annualRevenue: 100000,
+    operatingExpenses: 0, aovInsurance: 0, pensionContribution: 0,
+    hasUrencriterium: true, hasStartersaftrek: false
+  });
+  assert.ok(Math.abs(res.tariefsaanpassing - 1641.46) < 0.01, `tariefsaanpassing ${res.tariefsaanpassing}`);
+
+  // Only the part above the bracket-2 limit: 2026, profit 80000, ZA on.
+  // 78800 -> MKB 10007.60 -> taxable 68792.40; restricted 11207.60;
+  // test amount = 68792.40 + 11207.60 - 78426 = 1574 -> 1574 x 11.94% = 187.94
+  const mid = calculateZZPTax({
+    taxYear: 2026, calculationMode: 'annual', annualRevenue: 80000,
+    operatingExpenses: 0, aovInsurance: 0, pensionContribution: 0,
+    hasUrencriterium: true, hasStartersaftrek: false
+  });
+  assert.ok(Math.abs(mid.tariefsaanpassing - 187.94) < 0.01, `tariefsaanpassing ${mid.tariefsaanpassing}`);
+
+  // Below the bracket-2 limit there is no adjustment.
+  const low = calculateZZPTax({
+    taxYear: 2026, calculationMode: 'annual', annualRevenue: 60000,
+    operatingExpenses: 0, aovInsurance: 0, pensionContribution: 0,
+    hasUrencriterium: true, hasStartersaftrek: false
+  });
+  assert.equal(low.tariefsaanpassing, 0);
+});
+
+test('AOV is a personal deduction, not a business cost', () => {
+  const res = calculateZZPTax({
+    taxYear: 2026, calculationMode: 'annual', annualRevenue: 100000,
+    operatingExpenses: 10000, aovInsurance: 5000, pensionContribution: 3000,
+    hasUrencriterium: true, hasStartersaftrek: false
+  });
+  assert.equal(res.profitBeforeDeductions, 90000);
+  assert.equal(res.operatingExpenses, 10000);
+  assert.equal(res.totalExpenses, 10000);
+  assert.equal(res.aovDeduction, 5000);
+  assert.equal(res.pensionDeduction, 3000);
+  // 90000 - 1200 = 88800; MKB 11277.60; taxable profit 77522.40
+  assert.ok(Math.abs(res.taxableProfit - 77522.4) < 0.001);
+  assert.ok(Math.abs(res.taxableIncomeBox1 - (res.taxableProfit - 5000 - 3000)) < 0.001);
+  // Zvw bijdrage-inkomen = belastbare winst uit onderneming (art. 43 Zvw);
+  // AOV and lijfrente (uitgaven voor inkomensvoorzieningen) do not lower it.
+  assert.ok(Math.abs(res.zvwContribution - Math.min(res.taxableProfit, 79409) * 0.0485) < 0.001);
+  // Net = revenue - opex - zvw - tax - pension - aov
+  const expectedNet = 100000 - 10000 - res.zvwContribution - res.finalBox1Tax - 3000 - 5000;
+  assert.ok(Math.abs(res.netAnnual - expectedNet) < 0.001);
+  // Period breakdown: expenses without AOV, AOV separate
+  assert.equal(res.breakdownPeriods.year.expenses, 10000);
+  assert.equal(res.breakdownPeriods.year.aov, 5000);
+  assert.equal(res.breakdownPeriods.month.aov, 5000 / 12);
+});
+
+test('no NaN for zero and negative-profit inputs', () => {
+  const cases = [
+    { taxYear: 2026, calculationMode: 'hourly', hourlyRate: 0, billableHours: 0, annualRevenue: 0,
+      operatingExpenses: 0, aovInsurance: 0, pensionContribution: 0, hasUrencriterium: true, hasStartersaftrek: true },
+    { taxYear: 2025, calculationMode: 'annual', annualRevenue: 20000,
+      operatingExpenses: 50000, aovInsurance: 2000, pensionContribution: 1000, hasUrencriterium: true, hasStartersaftrek: true },
+    { taxYear: 2026, calculationMode: 'annual', annualRevenue: 20000,
+      operatingExpenses: 50000, aovInsurance: 0, pensionContribution: 0, hasUrencriterium: false, hasStartersaftrek: false },
+    {}
+  ];
+  // Fields that may legitimately be negative (cash result after costs).
+  const signed = new Set(['netAnnual', 'netMonthly', 'netWeekly', 'netDaily', 'netHourly', 'netMargin', 'net']);
+  for (const input of cases) {
+    const res = calculateZZPTax(input);
+    for (const [key, value] of Object.entries(res)) {
+      if (typeof value !== 'number') continue;
+      assert.ok(Number.isFinite(value), `${key} must be finite, got ${value}`);
+      if (!signed.has(key)) assert.ok(value >= 0, `${key} must be >= 0, got ${value}`);
+    }
+    for (const [period, row] of Object.entries(res.breakdownPeriods)) {
+      for (const [key, value] of Object.entries(row)) {
+        assert.ok(Number.isFinite(value), `${period}.${key} must be finite, got ${value}`);
+        if (!signed.has(key)) assert.ok(value >= 0, `${period}.${key} must be >= 0, got ${value}`);
+      }
+    }
+  }
 });
