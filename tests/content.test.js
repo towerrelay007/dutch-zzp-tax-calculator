@@ -260,7 +260,7 @@ test('2027 guides explain bill status and concrete changes without build termino
       `${lang}: links the official Belastingplan status`);
     assert.match(source, lang === 'nl'
       ? /Eerste Kamer.*nog.*goedkeuren/i
-      : /Eerste Kamer.*still.*approve/i,
+      : /Eerste Kamer.*not yet voted/i,
     `${lang}: states the bill's current status`);
     for (const key of ['zelfstandigenaftrek', 'startersaftrek', 'mkbRate', 'b1Limit', 'b2Limit', 'r1', 'r2', 'r3', 'zvwRate', 'zvwCap']) {
       assert.match(source, new RegExp(`{{cfg year=2026 key=${key}}}`), `${lang}: 2026 ${key}`);
@@ -281,6 +281,37 @@ test('2027 guides explain bill status and concrete changes without build termino
     assert.match(source, /rijksoverheid\.nl\/themas\/belastingen-uitkeringen-en-toeslagen\/belastingplan/i,
       `${lang}: startersaftrek 2027 claim has official source`);
   }
+});
+
+test('2027 guides disclose every provisional input and use distinct language outlines', () => {
+  const nl = fs.readFileSync(path.join(CONTENT, 'nl', 'zzp-2027.html'), 'utf8');
+  const en = fs.readFileSync(path.join(CONTENT, 'en', 'zzp-2027.html'), 'utf8');
+  const nlMeta = parseFragment({ source: nl, file: 'nl/zzp-2027.html' }).meta;
+  const enMeta = parseFragment({ source: en, file: 'en/zzp-2027.html' }).meta;
+
+  for (const term of ['algemene heffingskorting', 'arbeidskorting', 'tariefsaanpassing']) {
+    assert.match(nl, new RegExp(term, 'i'), `NL guide names ${term}`);
+  }
+  for (const term of ['general tax credit', 'employment tax credit', 'tariefsaanpassing']) {
+    assert.match(en, new RegExp(term, 'i'), `EN guide names ${term}`);
+  }
+  assert.match(nl, /op 6 december 2026.*Eerste Kamer.*nog.*goedkeuren/i);
+  assert.match(en, /as of 6 December 2026.*Eerste Kamer.*not yet voted/i);
+  assert.match(enMeta.faq[0].a, /general tax credit.*employment tax credit.*tariefsaanpassing/i);
+
+  const sections = ['What remains provisional for 2027?', 'Worked case:', 'Check the qualifying conditions', 'Limits of this comparison'];
+  let previous = -1;
+  for (const section of sections) {
+    const current = en.indexOf(section);
+    assert.ok(current > previous, `EN section order contains ${section}`);
+    previous = current;
+  }
+  assert.equal(en.includes('The gap between those two chains follows from the figures above, not from a different workload.'), false);
+  assert.equal(nl.includes('Het verschil met 2026 volgt hier uit de aftrekposten, schijven, tarieven en Zvw-bedragen die hierboven naast elkaar staan.'), false);
+
+  const calculatorDescription = SITE.calculator.en.description;
+  for (const year of ['2025', '2026', '2027']) assert.match(calculatorDescription, new RegExp(year));
+  assert.ok(calculatorDescription.length <= 160);
 });
 
 test('site is complete', async () => {
