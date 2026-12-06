@@ -403,11 +403,26 @@ test(`no ${BRAND} anywhere`, () => {
   const skip = new Set(['.git', 'docs', 'node_modules', 'dist', '.superpowers']);
   const hits = [];
   const walk = dir => {
-    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    let entries;
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true });
+    } catch (error) {
+      if (error.code === 'ENOENT') return;
+      throw error;
+    }
+    for (const entry of entries) {
       if (skip.has(entry.name)) continue;
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) walk(full);
-      else if (fs.readFileSync(full, 'utf8').toLowerCase().includes(needle)) hits.push(path.relative(ROOT, full));
+      else {
+        // Other test files create and remove .site-test-* directories concurrently.
+        // A disappeared fixture is not a source file to scan.
+        try {
+          if (fs.readFileSync(full, 'utf8').toLowerCase().includes(needle)) hits.push(path.relative(ROOT, full));
+        } catch (error) {
+          if (error.code !== 'ENOENT') throw error;
+        }
+      }
     }
   };
   walk(ROOT);
@@ -976,7 +991,7 @@ test("every guide is linked from its language's index", async () => {
   const { outDir } = await realSite();
   for (const lang of ['en', 'nl']) {
     const guides = realGuides(lang);
-    assert.equal(guides.length, 12);
+    assert.equal(guides.length, 13);
     const listed = links(/<main[\s\S]*<\/main>/.exec(read(outDir, indexFile(lang)))[0])
       .filter(l => l.href.startsWith(indexPath(lang)) && l.href !== indexPath(lang));
     assert.deepEqual(listed.map(l => l.href).sort(), guides.map(g => guidePath(lang, g)).sort(), `${lang}: index lists every guide once`);

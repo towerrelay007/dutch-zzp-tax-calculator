@@ -183,11 +183,78 @@ test('net income, hourly rate and KVK guides lead to the Wet DBA guide', () => {
   }
 });
 
+test('search-demand titles and sections (AC-12)', async () => {
+  const byPair = lang => Object.fromEntries(fragments(lang).map(parseFragment).map(({ meta, body }) => [meta.pairId, { meta, body }]));
+  const en = byPair('en');
+  const nl = byPair('nl');
+  const has = (text, phrase) => assert.match(text, new RegExp(escaped(phrase), 'i'));
+
+  const outDir = fs.mkdtempSync(path.join(ROOT, '.site-test-'));
+  try {
+    await build({ root: ROOT, outDir });
+    const calculator = fs.readFileSync(path.join(outDir, 'en/index.html'), 'utf8');
+    const calculatorTitle = /<title>([^<]*)<\/title>/.exec(calculator)[1];
+    const calculatorH1 = /<h1[^>]*>([^<]*)<\/h1>/.exec(calculator)[1];
+    for (const phrase of ['Dutch tax calculator', 'ZZP', '2026', '2027']) {
+      has(calculatorTitle, phrase); has(calculatorH1, phrase);
+    }
+  } finally {
+    fs.rmSync(outDir, { recursive: true, force: true });
+  }
+
+  for (const [guide, phrase] of [['net-income', 'Hoeveel belasting'], ['btw-kor', 'btw-aangifte']]) {
+    has(nl[guide].meta.title, phrase); has(nl[guide].meta.h1, phrase);
+  }
+  has(nl['net-income'].body, '<h2>Naast loondienst');
+  for (const [guide, phrase] of [['net-income', 'how much tax'], ['btw-kor', 'VAT return']]) {
+    has(en[guide].meta.title, phrase); has(en[guide].meta.h1, phrase);
+  }
+  for (const lang of [en, nl]) {
+    for (const guide of ['btw-kor']) assert.ok(hrefs(lang[guide].body).some(href => href.includes('belastingdienst.nl')), `${guide}: Belastingdienst link`);
+    for (const guide of ['zelfstandigenaftrek', 'startersaftrek']) {
+      has(lang[guide].meta.title, '2026'); has(lang[guide].meta.title, '2027');
+      has(lang[guide].meta.h1, '2026'); has(lang[guide].meta.h1, '2027');
+      assert.ok(lang[guide].meta.related.includes('changes-2027'), `${guide}: links changes-2027`);
+    }
+    assert.equal(lang['changes-2027'].meta.slug, lang === en ? 'zzp-changes-2027' : 'wat-verandert-er-in-2027');
+    assert.equal(/<!--\s*partners:/i.test(lang['changes-2027'].body), false, '2027 guide has no partner marker');
+    assert.ok(lang['net-income'].meta.related.includes('changes-2027'), 'net income links changes-2027');
+    has(lang['business-bank'].body, lang === en ? '<h2>Is a business account required?' : '<h2>Is een zakelijke rekening verplicht?');
+    has(lang['start-zzp-kvk'].meta.h1, 'eenmanszaak');
+    assert.ok(hrefs(lang['start-zzp-kvk'].body).some(href => href.includes('kvk.nl')), 'KvK guide links kvk.nl');
+  }
+  has(nl['start-zzp-kvk'].meta.title, 'eenmanszaak');
+  assert.equal(nl['net-income'].meta.slug, 'hoeveel-belasting-zzp');
+  assert.equal(nl['btw-kor'].meta.slug, 'btw-aangifte-en-kor');
+  assert.equal(nl['start-zzp-kvk'].meta.slug, 'eenmanszaak-inschrijven-kvk');
+  assert.equal(en['net-income'].meta.slug, 'how-much-tax-zzp');
+  assert.equal(en['btw-kor'].meta.slug, 'vat-return-and-kor');
+  const expectedSlugs = {
+    en: {
+      'net-income': 'how-much-tax-zzp', 'btw-kor': 'vat-return-and-kor', 'zelfstandigenaftrek': 'self-employed-deduction',
+      'startersaftrek': 'starter-deduction', 'changes-2027': 'zzp-changes-2027', 'mkb-winstvrijstelling': 'mkb-profit-exemption',
+      zvw: 'zvw-contribution', 'hourly-rate': 'set-freelance-hourly-rate', 'voorlopige-aanslag': 'provisional-tax-assessment',
+      'aov-pension': 'aov-and-pension', 'start-zzp-kvk': 'register-zzp-kvk', 'business-bank': 'business-bank-account',
+      'wet-dba': 'wet-dba-false-self-employment'
+    },
+    nl: {
+      'net-income': 'hoeveel-belasting-zzp', 'btw-kor': 'btw-aangifte-en-kor', 'zelfstandigenaftrek': 'zelfstandigenaftrek',
+      startersaftrek: 'startersaftrek', 'changes-2027': 'wat-verandert-er-in-2027', 'mkb-winstvrijstelling': 'mkb-winstvrijstelling',
+      zvw: 'zvw-bijdrage', 'hourly-rate': 'uurtarief-bepalen', 'voorlopige-aanslag': 'voorlopige-aanslag-zzp',
+      'aov-pension': 'aov-en-pensioen', 'start-zzp-kvk': 'eenmanszaak-inschrijven-kvk', 'business-bank': 'zakelijke-rekening-zzp',
+      'wet-dba': 'wet-dba-schijnzelfstandigheid'
+    }
+  };
+  for (const [lang, guides] of [['en', en], ['nl', nl]]) {
+    for (const [pairId, slug] of Object.entries(expectedSlugs[lang])) assert.equal(guides[pairId].meta.slug, slug, `${lang} ${pairId}: slug`);
+  }
+});
+
 test('site is complete', async () => {
   const expectedGuides = [
     'net-income', 'zelfstandigenaftrek', 'mkb-winstvrijstelling', 'zvw',
     'startersaftrek', 'btw-kor', 'hourly-rate', 'voorlopige-aanslag',
-    'aov-pension', 'start-zzp-kvk', 'business-bank', 'wet-dba'
+    'aov-pension', 'start-zzp-kvk', 'business-bank', 'wet-dba', 'changes-2027'
   ].sort();
   const expectedPages = ['about', 'disclosure', 'privacy'];
 
@@ -221,8 +288,8 @@ test('site is complete', async () => {
       }
     }
     assert.deepEqual(sitemapLocs, expectedSitemapLocs.sort(),
-      'sitemap has the exact 24 guide, 6 page, 2 calculator and 2 index URLs');
-    assert.equal(sitemapLocs.length, 34);
+      'sitemap has the exact 26 guide, 6 page, 2 calculator and 2 index URLs');
+    assert.equal(sitemapLocs.length, 36);
   } finally {
     fs.rmSync(outDir, { recursive: true, force: true });
   }
