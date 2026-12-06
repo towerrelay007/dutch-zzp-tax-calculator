@@ -230,6 +230,7 @@ test('search-demand titles and sections (AC-12)', async () => {
     assert.ok(hrefs(kvkBody).some(href => href.includes('kvk.nl/inschrijven/inschrijfvergoeding/')), 'KvK guide links the fee page');
   }
   has(nl['start-zzp-kvk'].meta.title, 'eenmanszaak');
+  assert.equal(nl['start-zzp-kvk'].meta.h1, 'Eenmanszaak inschrijven bij de KVK als zzp’er');
   assert.equal(nl['net-income'].meta.slug, 'hoeveel-belasting-zzp');
   assert.equal(nl['btw-kor'].meta.slug, 'btw-aangifte-en-kor');
   assert.equal(nl['start-zzp-kvk'].meta.slug, 'eenmanszaak-inschrijven-kvk');
