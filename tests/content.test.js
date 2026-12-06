@@ -195,7 +195,7 @@ test('search-demand titles and sections (AC-12)', async () => {
     const calculator = fs.readFileSync(path.join(outDir, 'en/index.html'), 'utf8');
     const calculatorTitle = /<title>([^<]*)<\/title>/.exec(calculator)[1];
     const calculatorH1 = /<h1[^>]*>([^<]*)<\/h1>/.exec(calculator)[1];
-    for (const phrase of ['Dutch tax calculator', 'ZZP', '2026', '2027']) {
+    for (const phrase of ['Dutch tax calculator', 'ZZP', '2025', '2026', '2027']) {
       has(calculatorTitle, phrase); has(calculatorH1, phrase);
     }
   } finally {
@@ -247,6 +247,39 @@ test('search-demand titles and sections (AC-12)', async () => {
   };
   for (const [lang, guides] of [['en', en], ['nl', nl]]) {
     for (const [pairId, slug] of Object.entries(expectedSlugs[lang])) assert.equal(guides[pairId].meta.slug, slug, `${lang} ${pairId}: slug`);
+  }
+});
+
+test('2027 guides explain bill status and concrete changes without build terminology', () => {
+  for (const lang of LANGUAGES) {
+    const source = fs.readFileSync(path.join(CONTENT, lang, 'zzp-2027.html'), 'utf8');
+    const lower = source.toLowerCase();
+    assert.equal(lower.includes('provisional 2027 setting'), false, `${lang}: no provisional-setting wording`);
+    assert.equal(lower.includes('zelfstandigenaftrek setting'), false, `${lang}: no setting wording`);
+    assert.match(source, /rijksoverheid\.nl\/themas\/belastingen-uitkeringen-en-toeslagen\/belastingplan/i,
+      `${lang}: links the official Belastingplan status`);
+    assert.match(source, lang === 'nl'
+      ? /Eerste Kamer.*nog.*goedkeuren/i
+      : /Eerste Kamer.*still.*approve/i,
+    `${lang}: states the bill's current status`);
+    for (const key of ['zelfstandigenaftrek', 'startersaftrek', 'mkbRate', 'b1Limit', 'b2Limit', 'r1', 'r2', 'r3', 'zvwRate', 'zvwCap']) {
+      assert.match(source, new RegExp(`{{cfg year=2026 key=${key}}}`), `${lang}: 2026 ${key}`);
+      assert.match(source, new RegExp(`{{cfg year=2027 key=${key}}}`), `${lang}: 2027 ${key}`);
+    }
+    assert.match(source, lang === 'nl' ? /meer tijd.*onderneming.*ander werk/i : /more time.*business.*other work/i,
+      `${lang}: states the second hours-criterion condition`);
+  }
+
+  const nl = fs.readFileSync(path.join(CONTENT, 'nl', 'zzp-2027.html'), 'utf8');
+  const en = fs.readFileSync(path.join(CONTENT, 'en', 'zzp-2027.html'), 'utf8');
+  assert.equal(nl.includes('tweede, voorzichtiger scenario'), false);
+  assert.equal(en.includes('Save the assumptions alongside the output'), false);
+  assert.match(nl, /het 2027-scenario van Noor/i);
+
+  for (const [lang, file] of [['en', 'starter-deduction.html'], ['nl', 'startersaftrek.html']]) {
+    const source = fs.readFileSync(path.join(CONTENT, lang, file), 'utf8');
+    assert.match(source, /rijksoverheid\.nl\/themas\/belastingen-uitkeringen-en-toeslagen\/belastingplan/i,
+      `${lang}: startersaftrek 2027 claim has official source`);
   }
 });
 

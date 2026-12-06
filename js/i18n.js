@@ -6,7 +6,7 @@
 export const TRANSLATIONS = {
   en: {
     // Header
-    appTitle: "Dutch tax calculator for ZZP: 2026 and 2027",
+    appTitle: "Dutch tax calculator for ZZP: 2025, 2026 & 2027",
     taxYearsBadge: "Tax years 2025, 2026 and 2027",
     appSubtitle: "Calculate net take-home pay, Box 1 income tax, Zvw healthcare tax, and deductions for Dutch sole proprietors (eenmanszaken).",
     shareBtn: "Share",
@@ -128,7 +128,7 @@ export const TRANSLATIONS = {
 
   nl: {
     // Header
-    appTitle: "Nederlandse ZZP Belastingcalculator",
+    appTitle: "Nederlandse ZZP Belastingcalculator: 2025, 2026 en 2027",
     taxYearsBadge: "Belastingjaren 2025, 2026 en 2027",
     appSubtitle: "Bereken je netto besteedbaar inkomen, Box 1 inkomstenbelasting, Zvw premie en ondernemersaftrek voor ZZP en eenmanszaken.",
     shareBtn: "Delen",

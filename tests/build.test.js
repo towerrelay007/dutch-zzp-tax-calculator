@@ -111,7 +111,7 @@ test('calculator text is pre-rendered per language', async () => {
   assert.match(nl, /<html lang="nl"/);
   assert.match(en, /<html lang="en"/);
   // attributes are kept: the element still carries its id and data-i18n key
-  assert.match(nl, /<h1 data-i18n="appTitle"[^>]*>Nederlandse ZZP Belastingcalculator<\/h1>/);
+  assert.match(nl, /<h1 data-i18n="appTitle"[^>]*>Nederlandse ZZP Belastingcalculator: 2025, 2026 en 2027<\/h1>/);
   assert.match(nl, /id="provisionalNote" data-i18n="provisionalNote"[^>]*>Voorlopige cijfers/);
   // language switch: links to the other language page
   assert.match(nl, new RegExp(`<a [^>]*id="langEN"[^>]*href="${BASE_PATH}/en/"`));
