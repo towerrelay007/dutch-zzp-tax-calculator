@@ -10,6 +10,9 @@ Date: 2026-12-05
 - 2026-12-05 [build approach A/B/C]: "A, becuase it don't wan to have any extra cost raher than domain for it. and in fact it doesn't need to have any server and DB i belaive. so Github page or claudflare plage or any other works fon for it"
 - 2026-12-05 [should the site cover tax year 2027?]: "since we are on Dec 2026, does it need to cover 2027?"
 - 2026-12-05 [2027, display ads, identity on the site]: "yes add 2027, no display ads, show contact email only(like ads@domian.nl)"
+- 2026-12-06: "for the guild page, are they realy good and beneficial content that user searchs? did you check google trends in last 2 years to verify it?"
+- 2026-12-06 [run a Google Trends / autocomplete check of the guide topics?]: "go"
+- 2026-12-06 [apply recommendations 1–7 of docs/research/2026-12-06-guide-keyword-check.md as one follow-up task?]: "go"
 
 ## Intent
 
@@ -104,6 +107,16 @@ dist/                  output, gitignored
 - Every article page shows 1–3 related guides and a calculator call-to-action. Bank cards appear only where relevant (11, 10, 6, 7), not on every page.
 - Honesty note in the spec, not on the site: the text is AI-written; quality target is "useful and accurate", which is what search engines rank.
 
+### Part 3b — Search-demand follow-up (added 2026-12-06)
+Source: `docs/research/2026-12-06-guide-keyword-check.md` (Google Trends NL 2024-12 → 2026-12, Google autocomplete). Apply its recommendations 1–7. Slugs and pairIds stay unchanged (no URL changes). Codex writes the new text.
+1. EN calculator page: title and H1 lead with "Dutch tax calculator" and name self-employed/ZZP and 2026–2027.
+2. NL net-income guide: title and H1 use "Hoeveel belasting betaal je als zzp'er" with the years; add a section on ZZP next to a salaried job ("naast loondienst"). EN net-income guide: title uses "how much tax" wording.
+3. VAT guide (both languages): title and H1 lead with the quarterly VAT return ("btw-aangifte" / "VAT return"), keep KOR; the body covers filing the quarterly return.
+4. Zelfstandigenaftrek and startersaftrek guides (both languages): "2026" and "2027" in title and H1.
+5. New guide pair (13th): what changes for ZZP'ers in 2027 (NL first, then EN). Every tax figure comes from `{{cfg}}`/`{{calc}}`; non-figure changes only when an official source (rijksoverheid.nl, belastingdienst.nl, kvk.nl) states them, each with a link. Same guide rules as Part 3 (≥ 700 words, last checked, official link, calculator link, 2026 and 2027 examples, related guides).
+6. Bank guide (both languages): add a section "Is a business account required?" and the cost per bank comes from `partners.json` data already shown (no new hand-typed prices).
+7. KvK guide (both languages): name "eenmanszaak" in title or H1 and add a section on the registration cost, citing kvk.nl (no hand-typed fee unless the guide links the KvK source next to it).
+
 ### Part 4 — Partner (affiliate) system
 - `site.json` also holds `contactEmail` (shown on About, Disclosure, Privacy and the footer). Per the user: contact email only, no personal or business name anywhere. Until the domain is bought it is empty: the build prints a warning and leaves out every contact line and block (no placeholder text); the owner sets it (for example `ads@<domain>`).
 - `partners.json`: array of `{ id, name, url (affiliate link), fallbackUrl (plain site), active, priority, monthlyFeeFrom, freePlan, englishApp, features: {en:[...], nl:[...]}, bestFor: {en, nl}, disclosureType: "affiliate"|"referral"|"none" }`.
@@ -167,11 +180,12 @@ Rounds: 2 (agy-reviewer)
 - AC-1: Every `TAX_CONFIG` value for 2025, 2026 and 2027 has a source URL comment, and the values match the official sources. Check: `npm test` passes, including new tests with official example figures; owner spot-checks 3 values against the linked pages.
 - AC-10: The calculator offers 2027; any 2027 value marked `provisional` shows the provisional note in both languages; the default year is 2026 before 2027-05-01 and 2027 from then on. Check: `npm test` (tests for the year default with a fixed date and for the provisional note).
 - AC-11: No page shows a personal or business name for the operator; when `contactEmail` is set, it appears in the footer and on About, Disclosure and Privacy. Check: `tests/build.test.js`.
-- AC-2: `node build.js` exits 0 with no npm install and writes `dist/` containing `/en/index.html`, `/nl/index.html`, 12 guide pages per language, about/disclosure/privacy pages per language, `404.html`, `sitemap.xml`, `robots.txt`. Check: `node build.js && node --test tests/build.test.js`.
+- AC-2: `node build.js` exits 0 with no npm install and writes `dist/` containing `/en/index.html`, `/nl/index.html`, 13 guide pages per language, about/disclosure/privacy pages per language, `404.html`, `sitemap.xml`, `robots.txt`. Check: `node build.js && node --test tests/build.test.js`.
 - AC-3: Every generated HTML page except the root redirect and `404.html` (both `noindex`) has a unique title ≤ 60 chars, a meta description ≤ 160 chars, a canonical URL on `site.json.baseUrl`, hreflang en+nl+x-default that point to existing pages, valid JSON-LD (parses as JSON), and exactly one `<h1>`. Check: `tests/build.test.js` SEO test.
 - AC-4: Calculator text is in the HTML for both languages without JS (e.g. `/nl/index.html` contains the Dutch label for hourly rate). Calculator still computes and URL-hash sharing still works. Check: build test + existing `tests/app-dom.test.js`; owner opens `/nl/` in a browser.
 - AC-5: Changing one partner's `url` in `partners.json` and rebuilding changes every link to that bank on the site; every link built from a non-empty `url` has `rel` containing `sponsored`, and links built from `fallbackUrl` do not; an `active: false` partner appears nowhere; every page with a partner link contains the disclosure line; an unknown id in a marker fails the build. Check: `tests/build.test.js` partner tests.
 - AC-6: The string "thetax" appears nowhere in the repo except git history and this spec's quotes. Check: `! grep -ri thetax --exclude-dir=.git --exclude-dir=docs .`
-- AC-7: The 12 articles exist in both languages, each ≥ 700 words, with a "last checked" date, ≥ 1 official source link, a calculator link, worked examples for both 2026 and 2027, and every € figure for 2026 and 2027 that comes from the engine matches the corrected engine; an article quoting a provisional 2027 value says so. Check: build test word/link counts; owner reads 2 articles per language for tone.
+- AC-7: The 13 articles exist in both languages, each ≥ 700 words, with a "last checked" date, ≥ 1 official source link, a calculator link, worked examples for both 2026 and 2027, and every € figure for 2026 and 2027 that comes from the engine matches the corrected engine; an article quoting a provisional 2027 value says so. Check: build test word/link counts; owner reads 2 articles per language for tone.
 - AC-8: A GitHub Actions workflow builds and deploys `dist/` to GitHub Pages on push to main. Check: owner sees a green run and the live site.
+- AC-12: The search-demand changes of Part 3b are on the branch: the EN calculator title contains "Dutch tax calculator"; the NL net-income title contains "Hoeveel belasting"; both VAT titles name the VAT return; both zelfstandigenaftrek and startersaftrek titles contain 2026 and 2027; a 2027-changes guide exists in both languages; the bank guides have the "required?" section; a KvK title or H1 names "eenmanszaak"; no slug changed. Check: `tests/content.test.js` search-demand test; `npm test`.
 - AC-9: `docs/research/2026-12-05-neobank-affiliates.md` exists with payouts + sources, requirements, legal points, an owner sign-up checklist, and a domain shortlist. Check: `test -f docs/research/2026-12-05-neobank-affiliates.md`; owner reads it.
