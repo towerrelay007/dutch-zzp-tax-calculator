@@ -188,19 +188,12 @@ All content tasks are dispatched to `codex-implementer` (user: "ask Codex to gen
 **Files:**
 - Modify: `site.json` (calculator.en title/description), `js/i18n.js` (`appTitle` en, the calculator H1)
 - Modify (both languages): net-income (`content/en/net-income.html`, `content/nl/netto-inkomen.html`), VAT (`vat-kor.html`, `btw-en-kor.html`), zelfstandigenaftrek (`zelfstandigenaftrek.html` ×2), startersaftrek (`starter-deduction.html`, `startersaftrek.html`), bank (`business-bank-account.html`, `zakelijke-rekening-zzp.html`), KvK (`register-zzp-kvk.html`, `zzp-inschrijven-kvk.html`)
-- Create: `content/nl/zzp-2027.html` (pairId `changes-2027`, slug `wat-verandert-er-in-2027`) and `content/en/zzp-2027.html` (slug `zzp-changes-2027`); add `changes-2027` to `related` of net-income, zelfstandigenaftrek and startersaftrek (max 3 shown — replace the weakest)
+- Create: `content/nl/zzp-2027.html` (pairId `changes-2027`, slug `wat-verandert-er-in-2027`) and `content/en/zzp-2027.html` (slug `zzp-changes-2027`); add `changes-2027` to `related` of net-income, zelfstandigenaftrek and startersaftrek (max 3 shown — replace the weakest); no partner marker in it
 - Test: `tests/content.test.js`, `tests/build.test.js`
 
-**Exact targets (each title ≤ 60 chars, unique; slugs and pairIds unchanged):**
-1. EN calculator `<title>` and H1 contain "Dutch tax calculator" (case-insensitive) and "ZZP"; title also "2026" and "2027".
-2. NL net-income title + H1 contain "Hoeveel belasting"; body gets an `<h2>` section on zzp naast loondienst (no hand-typed engine figures). EN net-income title contains "how much tax" (case-insensitive).
-3. NL VAT title + H1 contain "btw-aangifte"; EN VAT title + H1 contain "VAT return"; body has a section on filing the quarterly return (deadlines with a belastingdienst.nl link).
-4. Zelfstandigenaftrek and startersaftrek titles and H1 (both languages) contain "2026" and "2027".
-5. New `changes-2027` guide: NL written first, EN written separately (not a translation). Every figure via `{{cfg}}`/`{{calc}}`. Non-figure changes only with a link to rijksoverheid.nl, belastingdienst.nl or kvk.nl next to the claim. All Part 3 guide rules and the lessons file apply.
-6. Bank guides: an `<h2>` "Is a business account required?" / "Is een zakelijke rekening verplicht?"; costs only via the existing partner markers.
-7. KvK guides: "eenmanszaak" in NL title or H1 and in the EN H1; a section on the registration cost linking kvk.nl next to any fee.
+**Exact targets:** spec Part 3b items 1–8 and AC-12 (exact strings there). Each title ≤ 60 chars and unique. pairIds unchanged. Slug changes only as in Part 3b item 8; grep content/, templates/, build.js and tests/ for the old slugs and update every reference. `appTitle` en changes (check `tests/app-dom.test.js`).
 
-- [ ] **Step 1:** Add test `search-demand titles and sections (AC-12)` to `tests/content.test.js` that reads the content meta (and the built EN calculator page) and asserts targets 1–7 above, plus that the slug set equals the old slugs + the two new ones. Update the guide count in `tests/build.test.js` ("every guide is linked from its language's index") 12 → 13 and in `tests/content.test.js` the sitemap count 34 → 36 (message: 26 guide URLs). Run `npm test` → the new test fails.
+- [ ] **Step 1:** Add test `search-demand titles and sections (AC-12)` to `tests/content.test.js` that reads the content meta (and the built EN calculator page) and asserts targets 1–7 above, plus the slug rules of Part 3b item 8. Update the guide count in `tests/build.test.js` ("every guide is linked from its language's index") 12 → 13 and in `tests/content.test.js` the sitemap count 34 → 36 (message: 26 guide URLs). Run `npm test` → the new test fails.
 - [ ] **Step 2:** Make the content and title changes. Run `node build.js && npm test` → all pass.
 - [ ] **Step 3:** Commit: `content: search-demand titles, 2027 changes guide, bank and KvK sections (en+nl)`.
 

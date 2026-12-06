@@ -24,7 +24,7 @@ Success: correct numbers, every page indexable in both languages, a set of genui
 
 1. Every rate, bracket, threshold and formula for 2025, 2026 and 2027 matches official Belastingdienst sources, each value with a source link in code.
 2. A bilingual static site: `/en/…` and `/nl/…` URLs, fully rendered text in the HTML (no JS needed to read content), hreflang pairs, canonical URLs, sitemap, robots.txt, structured data.
-3. About 12 guide articles per language (24 pages), written by Codex, natural and practical, linked to and from the calculator.
+3. About 12 guide articles per language (24 pages); 13 after the 2026-12-06 follow-up, written by Codex, natural and practical, linked to and from the calculator.
 4. A partner system: one `partners.json` file drives every bank card, comparison table and in-article mention, with disclosure and `rel="sponsored noopener"`.
 5. A research report on Dutch neobank affiliate/referral programs (payouts, requirements, legal points) and a domain shortlist.
 
@@ -108,14 +108,15 @@ dist/                  output, gitignored
 - Honesty note in the spec, not on the site: the text is AI-written; quality target is "useful and accurate", which is what search engines rank.
 
 ### Part 3b — Search-demand follow-up (added 2026-12-06)
-Source: `docs/research/2026-12-06-guide-keyword-check.md` (Google Trends NL 2024-12 → 2026-12, Google autocomplete). Apply its recommendations 1–7. Slugs and pairIds stay unchanged (no URL changes). Codex writes the new text.
-1. EN calculator page: title and H1 lead with "Dutch tax calculator" and name self-employed/ZZP and 2026–2027.
-2. NL net-income guide: title and H1 use "Hoeveel belasting betaal je als zzp'er" with the years; add a section on ZZP next to a salaried job ("naast loondienst"). EN net-income guide: title uses "how much tax" wording.
-3. VAT guide (both languages): title and H1 lead with the quarterly VAT return ("btw-aangifte" / "VAT return"), keep KOR; the body covers filing the quarterly return.
-4. Zelfstandigenaftrek and startersaftrek guides (both languages): "2026" and "2027" in title and H1.
-5. New guide pair (13th): what changes for ZZP'ers in 2027 (NL first, then EN). Every tax figure comes from `{{cfg}}`/`{{calc}}`; non-figure changes only when an official source (rijksoverheid.nl, belastingdienst.nl, kvk.nl) states them, each with a link. Same guide rules as Part 3 (≥ 700 words, last checked, official link, calculator link, 2026 and 2027 examples, related guides).
-6. Bank guide (both languages): add a section "Is a business account required?" and the cost per bank comes from `partners.json` data already shown (no new hand-typed prices).
-7. KvK guide (both languages): name "eenmanszaak" in title or H1 and add a section on the registration cost, citing kvk.nl (no hand-typed fee unless the guide links the KvK source next to it).
+Source: `docs/research/2026-12-06-guide-keyword-check.md` (Google Trends NL 2024-12 → 2026-12, Google autocomplete). Apply its recommendations 1–7. Codex writes the new text. The pages are not live yet, so five slugs change to carry the searched words; pairIds stay. Exact strings (case-insensitive) are in AC-12.
+1. EN calculator page: `<title>` and H1 lead with "Dutch tax calculator", name ZZP and 2026–2027. The H1 comes from `TRANSLATIONS.en.appTitle`, so that string changes (the app header shows it too).
+2. Net income: NL title + H1 use "Hoeveel belasting"; NL body adds an `<h2>` on "naast loondienst". EN title + H1 use "how much tax" (kept consistent with NL; small extra).
+3. VAT: NL title + H1 use "btw-aangifte", EN title + H1 use "VAT return"; the body of both covers filing the quarterly return, with a belastingdienst.nl link.
+4. Zelfstandigenaftrek and startersaftrek (both languages): "2026" and "2027" in title and H1.
+5. New 13th guide pair `changes-2027`: what changes for ZZP'ers in 2027 (NL first, EN written separately). Every figure via `{{cfg}}`/`{{calc}}`; a non-figure change only with a rijksoverheid.nl, belastingdienst.nl or kvk.nl link next to it. Part 3 guide rules apply. No bank cards. It is in `related` of net-income, zelfstandigenaftrek and startersaftrek.
+6. Bank guides: an `<h2>` "Is a business account required?" / "Is een zakelijke rekening verplicht?". Costs per bank: the existing comparison table already shows `monthlyFeeFrom`; no new placeholder and no hand-typed prices.
+7. KvK guides: "eenmanszaak" in the H1 of both languages and in the NL title; an `<h2>` on registration cost with a kvk.nl link next to any fee.
+8. Slug changes: NL `netto-inkomen` → `hoeveel-belasting-zzp`, `btw-en-kor` → `btw-aangifte-en-kor`, `zzp-inschrijven-kvk` → `eenmanszaak-inschrijven-kvk`; EN `net-income` → `how-much-tax-zzp`, `vat-kor` → `vat-return-and-kor`. All other slugs stay.
 
 ### Part 4 — Partner (affiliate) system
 - `site.json` also holds `contactEmail` (shown on About, Disclosure, Privacy and the footer). Per the user: contact email only, no personal or business name anywhere. Until the domain is bought it is empty: the build prints a warning and leaves out every contact line and block (no placeholder text); the owner sets it (for example `ads@<domain>`).
@@ -146,7 +147,7 @@ About (what the site is, method, sources, contact email; no name), Disclosure, P
 
 ## Settled calls (manager's, not user's)
 - GitHub Pages + Actions for hosting; Cloudflare-compatible output.
-- 12 articles per language as the first batch.
+- 12 articles per language as the first batch; a 13th (2027 changes) added 2026-12-06.
 - Codex writes content; Claude implementer writes code.
 - Tailwind stays on CDN.
 - Base path: `site.json.baseUrl` may include a path (today `https://towerrelay007.github.io/dutch-zzp-tax-calculator`). Every internal link, canonical, hreflang, sitemap and asset URL is built from it, so the site works on the github.io subpath before the domain is bought. The build writes `CNAME` only when baseUrl's host is not `*.github.io`.
@@ -175,6 +176,16 @@ Round 2 (changed sections):
 
 Rounds: 2 (agy-reviewer)
 
+Part 3b follow-up (2026-12-06):
+- PM-1 MISSING: AC-12 left several Part 3b items unchecked — Ruling: fix — AC-12 now lists every item.
+- PM-2 GUESS: AC-12 wording vague (KvK either language, bank heading, VAT strings) — Ruling: fix — exact strings per language.
+- PM-3 GUESS: "cost per bank from partners.json" impossible in body text — Ruling: fix — the existing table already shows monthlyFeeFrom; no new placeholder.
+- PM-4 GUESS: 13th guide placement unclear, "12" left elsewhere — Ruling: fix — no bank cards, related links named, Goals and Settled calls updated.
+- PM-5 GUESS: calculator H1 source — Ruling: fix — change TRANSLATIONS.en.appTitle; the app header shows the same text.
+- PM-6 EXTRA: EN net-income and VAT retitles not in the research — Ruling: keep — keeps each pair consistent; cost is two titles.
+- PM-7 SURPRISE: slug freeze unjustified while nothing is live — Ruling: fix — five slugs now carry the searched words (Part 3b item 8).
+Rounds: 1 (agy-reviewer REVIEW_INVALID → claude-reviewer)
+
 ## Done when
 
 - AC-1: Every `TAX_CONFIG` value for 2025, 2026 and 2027 has a source URL comment, and the values match the official sources. Check: `npm test` passes, including new tests with official example figures; owner spot-checks 3 values against the linked pages.
@@ -187,5 +198,5 @@ Rounds: 2 (agy-reviewer)
 - AC-6: The string "thetax" appears nowhere in the repo except git history and this spec's quotes. Check: `! grep -ri thetax --exclude-dir=.git --exclude-dir=docs .`
 - AC-7: The 13 articles exist in both languages, each ≥ 700 words, with a "last checked" date, ≥ 1 official source link, a calculator link, worked examples for both 2026 and 2027, and every € figure for 2026 and 2027 that comes from the engine matches the corrected engine; an article quoting a provisional 2027 value says so. Check: build test word/link counts; owner reads 2 articles per language for tone.
 - AC-8: A GitHub Actions workflow builds and deploys `dist/` to GitHub Pages on push to main. Check: owner sees a green run and the live site.
-- AC-12: The search-demand changes of Part 3b are on the branch: the EN calculator title contains "Dutch tax calculator"; the NL net-income title contains "Hoeveel belasting"; both VAT titles name the VAT return; both zelfstandigenaftrek and startersaftrek titles contain 2026 and 2027; a 2027-changes guide exists in both languages; the bank guides have the "required?" section; a KvK title or H1 names "eenmanszaak"; no slug changed. Check: `tests/content.test.js` search-demand test; `npm test`.
+- AC-12: The Part 3b changes are on the branch (strings case-insensitive): EN calculator title and H1 contain "Dutch tax calculator", "ZZP", "2026" and "2027"; net-income title+H1 contain "Hoeveel belasting" (NL) / "how much tax" (EN), and NL body has an h2 containing "naast loondienst"; VAT title+H1 contain "btw-aangifte" (NL) / "VAT return" (EN) and each body links belastingdienst.nl; zelfstandigenaftrek and startersaftrek title+H1 contain "2026" and "2027" (both languages); pair `changes-2027` exists in both languages, passes the guide rules, has no partner marker, and is in `related` of net-income, zelfstandigenaftrek and startersaftrek; bank guides have an h2 containing "required" (EN) / "verplicht" (NL); KvK H1 contains "eenmanszaak" in both languages and the NL title too, and each KvK body links kvk.nl; the five slugs of Part 3b item 8 are as listed and all other slugs are unchanged. Check: `tests/content.test.js` test "search-demand titles and sections (AC-12)"; `npm test`.
 - AC-9: `docs/research/2026-12-05-neobank-affiliates.md` exists with payouts + sources, requirements, legal points, an owner sign-up checklist, and a domain shortlist. Check: `test -f docs/research/2026-12-05-neobank-affiliates.md`; owner reads it.
