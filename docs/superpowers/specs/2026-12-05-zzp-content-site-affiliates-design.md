@@ -109,7 +109,7 @@ dist/                  output, gitignored
 
 ### Part 3b — Search-demand follow-up (added 2026-12-06)
 Source: `docs/research/2026-12-06-guide-keyword-check.md` (Google Trends NL 2024-12 → 2026-12, Google autocomplete). Apply its recommendations 1–7. Codex writes the new text. The pages are not live yet, so five slugs change to carry the searched words; pairIds stay. Exact strings (case-insensitive) are in AC-12.
-1. EN calculator page: `<title>` and H1 lead with "Dutch tax calculator", name ZZP and 2026–2027. The H1 comes from `TRANSLATIONS.en.appTitle`, so that string changes (the app header shows it too).
+1. EN calculator page: `<title>` and H1 lead with "Dutch tax calculator", name ZZP and the years 2025, 2026 and 2027 (same range as NL). The H1 comes from `TRANSLATIONS.en.appTitle`, so that string changes (the app header shows it too).
 2. Net income: NL title + H1 use "Hoeveel belasting"; NL body adds an `<h2>` on "naast loondienst". EN title + H1 use "how much tax" (kept consistent with NL; small extra).
 3. VAT: NL title + H1 use "btw-aangifte", EN title + H1 use "VAT return"; the body of both covers filing the quarterly return, with a belastingdienst.nl link.
 4. Zelfstandigenaftrek and startersaftrek (both languages): "2026" and "2027" in title and H1.
