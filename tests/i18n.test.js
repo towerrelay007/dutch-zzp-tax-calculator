@@ -45,7 +45,8 @@ test('t() helper translates and interpolates parameters correctly', () => {
 
 test('t() falls back gracefully to English if translation key is missing in another language', () => {
   const result = t('appTitle', 'en');
-  assert.ok(result.includes('Dutch tax calculator for ZZP'));
+  assert.ok(result.includes('Dutch tax calculator'));
+  assert.ok(result.includes('self-employed'));
 
   const nlResult = t('appTitle', 'nl');
   assert.ok(nlResult.includes('Nederlandse ZZP Belastingcalculator'));

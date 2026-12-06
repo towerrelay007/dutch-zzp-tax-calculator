@@ -195,7 +195,7 @@ test('search-demand titles and sections (AC-12)', async () => {
     const calculator = fs.readFileSync(path.join(outDir, 'en/index.html'), 'utf8');
     const calculatorTitle = /<title>([^<]*)<\/title>/.exec(calculator)[1];
     const calculatorH1 = /<h1[^>]*>([^<]*)<\/h1>/.exec(calculator)[1];
-    for (const phrase of ['Dutch tax calculator', 'ZZP', '2025', '2026', '2027']) {
+    for (const phrase of ['Dutch tax calculator', 'self-employed', 'ZZP', '2025', '2026', '2027']) {
       has(calculatorTitle, phrase); has(calculatorH1, phrase);
     }
   } finally {
@@ -220,8 +220,14 @@ test('search-demand titles and sections (AC-12)', async () => {
     assert.equal(/<!--\s*partners:/i.test(lang['changes-2027'].body), false, '2027 guide has no partner marker');
     assert.ok(lang['net-income'].meta.related.includes('changes-2027'), 'net income links changes-2027');
     has(lang['business-bank'].body, lang === en ? '<h2>Is a business account required?' : '<h2>Is een zakelijke rekening verplicht?');
-    has(lang['start-zzp-kvk'].meta.h1, 'eenmanszaak');
-    assert.ok(hrefs(lang['start-zzp-kvk'].body).some(href => href.includes('kvk.nl')), 'KvK guide links kvk.nl');
+    for (const text of [lang['start-zzp-kvk'].meta.title, lang['start-zzp-kvk'].meta.h1]) {
+      has(text, 'zzp');
+      has(text, 'eenmanszaak');
+    }
+    const kvkBody = lang['start-zzp-kvk'].body;
+    assert.match(kvkBody, /€\s*85[,.]15/, 'KvK guide states the current registration fee');
+    has(kvkBody, lang === en ? 'as of 7 December 2026' : 'per 7 december 2026');
+    assert.ok(hrefs(kvkBody).some(href => href.includes('kvk.nl/inschrijven/inschrijfvergoeding/')), 'KvK guide links the fee page');
   }
   has(nl['start-zzp-kvk'].meta.title, 'eenmanszaak');
   assert.equal(nl['net-income'].meta.slug, 'hoeveel-belasting-zzp');
