@@ -199,5 +199,19 @@ All content tasks are dispatched to `codex-implementer` (user: "ask Codex to gen
 
 **Bug-catch:** `content/en/vat-kor.html` — change the meta `title` back to "Dutch VAT and KOR for ZZP freelancers"; `node --test tests/content.test.js` must fail.
 
+### Task 11: PM outcome follow-up (PM-2, PM-3, PM-4)
+
+**Serves:** AC-12, AC-3
+**Writer:** Codex (content).
+
+**Files:** `site.json`, `js/i18n.js`, KvK guides (`content/en/register-zzp-kvk.html`, `content/nl/zzp-inschrijven-kvk.html` → rename to `eenmanszaak-inschrijven-kvk.html`), rename other fragments whose slug changed (`content/nl/netto-inkomen.html` → `hoeveel-belasting-zzp.html`, `content/nl/btw-en-kor.html` → `btw-aangifte-en-kor.html`, `content/en/net-income.html` → `how-much-tax-zzp.html`, `content/en/vat-kor.html` → `vat-return-and-kor.html`) with `git mv`; update any test that names these files. Tests: `tests/content.test.js`, `tests/i18n.test.js`.
+
+- PM-3: EN calculator `<title>` and `TRANSLATIONS.en.appTitle` contain "self-employed" as well as the AC-12 strings, ≤ 60 chars (e.g. "Dutch tax calculator for self-employed (ZZP) 2025–2027").
+- PM-4: KvK title and H1 in both languages contain both "ZZP" (or "zzp") and "eenmanszaak".
+- PM-2: KvK cost section in both languages states the current KvK registration fee as an amount, with a kvk.nl link next to it and "as of <date>" (read the official kvk.nl page; if it cannot be read, keep the link-only text and say so in the report).
+- [ ] Step 1: extend the AC-12 test with these three assertions (fails). Step 2: make the changes; `node build.js && npm test` green. Step 3: commit `content: PM follow-up — KvK fee, ZZP+eenmanszaak titles, self-employed calculator title`.
+
+**Bug-catch:** `js/i18n.js` — remove "self-employed" from `TRANSLATIONS.en.appTitle`; `node --test tests/content.test.js tests/i18n.test.js` must fail.
+
 ## Owner steps after merge (not tasks)
 Switch GitHub Pages source to "GitHub Actions"; buy the domain and set `site.json.baseUrl` + `contactEmail`; apply to affiliate programs (research report checklist); paste approved links into `partners.json`.
