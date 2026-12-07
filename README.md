@@ -114,18 +114,17 @@ The build also makes a guides index per language (`/en/guides/`, `/nl/gidsen/`) 
 ```bash
 npm run build            # writes dist/
 ```
-All internal links start with the path of `site.json` `baseUrl` (now `/dutch-zzp-tax-calculator`). To preview, serve `dist/` under that path:
+All internal links start with the path of `site.json` `baseUrl`. The base path is now the domain root (`https://zzphelder.nl`), so the path is empty. To preview, serve `dist/` at the server root:
 ```bash
-mkdir -p /tmp/zzp-site && ln -sfn "$PWD/dist" /tmp/zzp-site/dutch-zzp-tax-calculator
-python3 -m http.server 8000 -d /tmp/zzp-site
+cd dist && python3 -m http.server 8080
 ```
-Then open `http://localhost:8000/dutch-zzp-tax-calculator/`.
+Then open `http://localhost:8080/en/`.
 
 ### Deploy
 `.github/workflows/deploy.yml` runs the tests, builds `dist/` and deploys it to GitHub Pages on every push to `main`. In the repository settings, set Pages → Source to "GitHub Actions". For a custom domain, change `baseUrl` in `site.json`: the build then writes the `CNAME` file.
 
 ### Search engines
-Crawlers read `robots.txt` only at the root of a host. While the site lives on a `github.io` subpath, the `Sitemap:` line in `dist/robots.txt` therefore has no effect: submit the sitemap URL (`<baseUrl>/sitemap.xml`, the file `dist/sitemap.xml`) yourself in [Google Search Console](https://search.google.com/search-console). `robots.txt` works once the custom domain is set.
+Crawlers read `robots.txt` only at the root of a host. While the site lives on a `github.io` subpath (no custom domain), the `Sitemap:` line in `dist/robots.txt` therefore has no effect: submit the sitemap URL (`<baseUrl>/sitemap.xml`, the file `dist/sitemap.xml`) yourself in [Google Search Console](https://search.google.com/search-console). `robots.txt` works once the custom domain is set.
 
 ### Run Automated Tests
 Unit tests use the native Node.js test runner to verify calculation accuracy against official Dutch tax rules:

@@ -212,6 +212,24 @@ test('all root-relative URLs carry the base path', async () => {
   }
 });
 
+test('subpath build: every root-relative URL carries the subpath', async () => {
+  // BASE_PATH is '' on the custom domain, so the check above is vacuous there.
+  // Build under a github.io subpath to make a missing {{base}} prefix fail.
+  const SUBPATH = '/dutch-zzp-tax-calculator';
+  const root = tempRoot({ baseUrl: `https://towerrelay007.github.io${SUBPATH}` });
+  const outDir = tmp('dist');
+  await build({ root, contentDir: path.join(ROOT, FIXTURES), partnersFile: PARTNERS, outDir, now: NOW });
+  let checked = 0;
+  for (const file of htmlFiles(outDir)) {
+    const html = read(outDir, file);
+    const urls = [...html.matchAll(/(?:href|src)="(\/[^"]*)"/g)].map(m => m[1]);
+    assert.ok(urls.length > 0, `${file} has root-relative URLs`);
+    for (const url of urls) assert.ok(url.startsWith(`${SUBPATH}/`), `${file}: ${url} must start with ${SUBPATH}/`);
+    checked += urls.length;
+  }
+  assert.ok(checked > 0);
+});
+
 test('root redirect keeps hash and prefers hash lang', async () => {
   const { outDir } = await fixtureSite();
   const html = read(outDir, 'index.html');
