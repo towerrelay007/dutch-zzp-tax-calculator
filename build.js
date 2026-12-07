@@ -66,6 +66,7 @@ const UI = {
     ctaTitle: 'Calculate your own numbers', ctaText: 'Enter your rate, hours and costs to see your net income for 2025, 2026 and 2027.',
     ctaLink: 'Open the ZZP tax calculator', contact: 'Contact', breadcrumb: 'Breadcrumb', nav: 'Main navigation',
     notFoundTitle: 'Page not found', notFoundText: 'This page does not exist (any more).',
+    ogImageAlt: 'Dutch ZZP Tax Calculator for 2025, 2026 and 2027 on zzphelder.nl',
     guides: 'Guides', allGuides: 'All guides', guidesTitle: 'ZZP tax guides for freelancers in the Netherlands',
     guidesDescription: 'Guides for Dutch ZZP freelancers: net income, deductions, Zvw, VAT, hourly rate, provisional assessment, KVK registration, Wet DBA and bank accounts.',
     guidesIntro: 'These guides explain tax and admin for freelancers (ZZP) in the Netherlands, from deductions and VAT to KVK registration and bank accounts. Start with your net income, then pick the topic you need.',
@@ -83,6 +84,7 @@ const UI = {
     ctaTitle: 'Reken je eigen cijfers uit', ctaText: 'Vul je uurtarief, uren en kosten in en zie je netto inkomen voor 2025, 2026 en 2027.',
     ctaLink: 'Open de zzp-belastingcalculator', contact: 'Contact', breadcrumb: 'Kruimelpad', nav: 'Hoofdnavigatie',
     notFoundTitle: 'Pagina niet gevonden', notFoundText: 'Deze pagina bestaat niet (meer).',
+    ogImageAlt: 'ZZP Belastingcalculator voor 2025, 2026 en 2027 op zzphelder.nl',
     guides: 'Gidsen', allGuides: 'Alle gidsen', guidesTitle: "Gidsen over belasting voor zzp'ers",
     guidesDescription: "Gidsen voor zzp'ers: netto inkomen, aftrekposten, Zvw, btw, uurtarief, voorlopige aanslag, inschrijven bij KVK, Wet DBA en zakelijke rekeningen.",
     guidesIntro: "Hier lees je wat je als zzp'er moet weten over belasting en administratie, van aftrekposten en btw tot je KVK-inschrijving en zakelijke rekening. Begin bij je netto inkomen en kies daarna het onderwerp dat je nodig hebt.",
@@ -751,6 +753,19 @@ export async function build({ root = process.cwd(), contentDir = 'content', outD
     ? `<span>${UI[lang].contact}: <a href="mailto:${escapeHtml(contactEmail)}" class="text-blue-600 hover:text-blue-800 underline">${escapeText(contactEmail)}</a></span>`
     : '';
 
+  /** The social share image (img/og.png, 1200×630). Also on the noindex pages: links to them get shared too. */
+  function shareImageTags(lang) {
+    const image = escapeHtml(absolute('/img/og.png'));
+    return [
+      `    <meta property="og:image" content="${image}">`,
+      '    <meta property="og:image:width" content="1200">',
+      '    <meta property="og:image:height" content="630">',
+      `    <meta property="og:image:alt" content="${escapeHtml(UI[lang].ogImageAlt)}">`,
+      '    <meta name="twitter:card" content="summary_large_image">',
+      `    <meta name="twitter:image" content="${image}">`
+    ];
+  }
+
   function seoHead(page) {
     const url = absolute(page.path);
     const alt = lang => absolute(pageFor(page.pairId, lang).path);
@@ -766,7 +781,7 @@ export async function build({ root = process.cwd(), contentDir = 'content', outD
       `    <meta property="og:url" content="${escapeHtml(url)}">`,
       `    <meta property="og:locale" content="${OG_LOCALE[page.lang]}">`,
       ...LANGS.filter(l => l !== page.lang).map(l => `    <meta property="og:locale:alternate" content="${OG_LOCALE[l]}">`),
-      `    <meta name="twitter:card" content="summary">`,
+      ...shareImageTags(page.lang),
       `    <meta name="twitter:title" content="${escapeHtml(title)}">`,
       `    <meta name="twitter:description" content="${escapeHtml(description)}">`
     ];
@@ -945,7 +960,7 @@ export async function build({ root = process.cwd(), contentDir = 'content', outD
   ].join('\n')).join('\n');
   files.set('404.html', renderLayout('en', {
     title: `${UI.en.notFoundTitle} · ${UI.nl.notFoundTitle}`, description: UI.en.notFoundText,
-    head: '    <meta name="robots" content="noindex">',
+    head: ['    <meta name="robots" content="noindex">', ...shareImageTags('en')].join('\n'),
     content: `        <main class="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200/90">\n${notFound}\n        </main>`,
     current: null, langHrefs: { en: local('/en/'), nl: local('/nl/') }
   }));
@@ -955,7 +970,8 @@ export async function build({ root = process.cwd(), contentDir = 'content', outD
     TITLE: escapeText(`${site.siteName?.en} · ${site.siteName?.nl}`),
     HEAD: [
       ...LANGS.map(lang => `    <link rel="alternate" hreflang="${lang}" href="${escapeHtml(absolute(`/${lang}/`))}">`),
-      `    <link rel="alternate" hreflang="x-default" href="${escapeHtml(absolute('/'))}">`
+      `    <link rel="alternate" hreflang="x-default" href="${escapeHtml(absolute('/'))}">`,
+      ...shareImageTags('en')
     ].join('\n'),
     SITE_NAME_EN: escapeText(site.siteName?.en || ''),
     SITE_NAME_NL: escapeText(site.siteName?.nl || '')
@@ -991,7 +1007,7 @@ export async function build({ root = process.cwd(), contentDir = 'content', outD
     fs.mkdirSync(path.dirname(path.join(out, file)), { recursive: true });
     fs.writeFileSync(path.join(out, file), data);
   }
-  for (const dir of ['js', 'css']) fs.cpSync(path.join(root, dir), path.join(out, dir), { recursive: true });
+  for (const dir of ['js', 'css', 'img']) fs.cpSync(path.join(root, dir), path.join(out, dir), { recursive: true });
   fs.copyFileSync(path.join(root, 'favicon.svg'), path.join(out, 'favicon.svg'));
 
   return { pages: result, warnings };

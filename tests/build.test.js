@@ -31,7 +31,7 @@ function tempRoot(siteOverrides) {
   const root = tmp('root');
   fs.writeFileSync(path.join(root, 'site.json'), JSON.stringify({ ...SITE, ...siteOverrides }, null, 2));
   fs.cpSync(path.join(ROOT, 'templates'), path.join(root, 'templates'), { recursive: true });
-  for (const dir of ['js', 'css']) fs.cpSync(path.join(ROOT, dir), path.join(root, dir), { recursive: true });
+  for (const dir of ['js', 'css', 'img']) fs.cpSync(path.join(ROOT, dir), path.join(root, dir), { recursive: true });
   fs.copyFileSync(path.join(ROOT, 'favicon.svg'), path.join(root, 'favicon.svg'));
   fs.copyFileSync(path.join(ROOT, 'partners.json'), path.join(root, 'partners.json'));
   return root;
@@ -84,7 +84,7 @@ test('writes calculator, redirect, 404, sitemap and robots', async () => {
   const { outDir, result } = await fixtureSite();
   for (const file of ['en/index.html', 'nl/index.html', 'index.html', '404.html', 'sitemap.xml', 'robots.txt',
     'en/guides/sample-guide/index.html', 'nl/gidsen/voorbeeld-gids/index.html',
-    'en/sample-page/index.html', 'nl/voorbeeldpagina/index.html', 'en/guides/index.html', 'nl/gidsen/index.html', 'js/app.js', 'js/tax-engine.js', 'css/site.css', 'favicon.svg']) {
+    'en/sample-page/index.html', 'nl/voorbeeldpagina/index.html', 'en/guides/index.html', 'nl/gidsen/index.html', 'js/app.js', 'js/tax-engine.js', 'css/site.css', 'img/og.png', 'favicon.svg']) {
     assert.ok(fs.existsSync(path.join(outDir, file)), `${file} must exist`);
   }
   assert.ok(Array.isArray(result.pages) && Array.isArray(result.warnings));
@@ -163,7 +163,6 @@ test('SEO tags on every indexable page', async () => {
     for (const [, json] of blocks) assert.doesNotThrow(() => JSON.parse(json), `${file}: JSON-LD parses`);
     assert.equal((html.match(/<h1[\s>]/g) || []).length, 1, `${file}: exactly one h1`);
     assert.match(html, /<meta property="og:title" content="[^"]+">/, `${file}: og:title`);
-    assert.match(html, /<meta name="twitter:card" content="summary">/, `${file}: twitter:card`);
   }
   assert.equal(indexable, 10);
 });
@@ -226,6 +225,7 @@ test('subpath build: every root-relative URL carries the subpath', async () => {
     assert.ok(urls.length > 0, `${file} has root-relative URLs`);
     for (const url of urls) assert.ok(url.startsWith(`${SUBPATH}/`), `${file}: ${url} must start with ${SUBPATH}/`);
     if (file !== 'index.html') assert.ok(urls.includes(`${SUBPATH}/css/site.css`), `${file}: stylesheet on the subpath`);
+    assert.ok(html.includes(`<meta property="og:image" content="https://towerrelay007.github.io${SUBPATH}/img/og.png">`), `${file}: og:image on the subpath`);
     checked += urls.length;
   }
   assert.ok(checked > 0);
@@ -890,7 +890,7 @@ test('lastChecked must be a real calendar date', async () => {
 });
 
 test('build refuses an outDir that would delete source', async () => {
-  const guarded = ['content', 'tests', '.git', 'js', 'css', 'templates'];
+  const guarded = ['content', 'tests', '.git', 'js', 'css', 'img', 'templates'];
   // A throwaway root: if the guard fails, only temp files are lost.
   for (const outDir of ['.', 'js', 'css', 'img', 'design', 'content', 'templates', 'tests', '.git', 'js/sub', 'tests/fixtures', 'link-to-js', 'drafts']) {
     const root = tempRoot({});
@@ -1160,4 +1160,28 @@ test('every class in the pages and in app.js is in css/site.css (run `npm run cs
   };
   assert.ok(tokens.size > 100, 'the scan found the classes');
   assert.deepEqual([...tokens].filter(token => !CUSTOM_CLASSES.has(token) && !inCss(token)).sort(), []);
+});
+
+test('every page has the share image and a large twitter card', async () => {
+  const image = `${BASE_URL}/img/og.png`;
+  assert.ok(image.startsWith('https://'), 'share image URL is absolute https');
+  for (const outDir of await bothSites()) {
+    const png = fs.readFileSync(path.join(outDir, 'img/og.png'));
+    assert.equal(png.subarray(1, 4).toString('latin1'), 'PNG');
+    assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630]);
+    assert.ok(png.length < 150 * 1024, `og.png is ${png.length} bytes`);
+    for (const file of htmlFiles(outDir)) {
+      const html = read(outDir, file);
+      const values = (attr, name) => [...html.matchAll(new RegExp(`<meta ${attr}="${name}" content="([^"]*)">`, 'g'))].map(m => decode(m[1]));
+      assert.deepEqual(values('property', 'og:image'), [image], `${file}: og:image`);
+      assert.deepEqual(values('property', 'og:image:width'), ['1200'], `${file}: og:image:width`);
+      assert.deepEqual(values('property', 'og:image:height'), ['630'], `${file}: og:image:height`);
+      assert.deepEqual(values('name', 'twitter:card'), ['summary_large_image'], `${file}: twitter:card`);
+      assert.deepEqual(values('name', 'twitter:image'), [image], `${file}: twitter:image`);
+      const lang = /<html lang="([a-z]+)"/.exec(html)[1];
+      const alt = values('property', 'og:image:alt');
+      assert.equal(alt.length, 1, `${file}: og:image:alt`);
+      assert.match(alt[0], lang === 'nl' ? /Belastingcalculator voor/ : /Tax Calculator for/, `${file}: alt in the page language`);
+    }
+  }
 });

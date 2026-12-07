@@ -108,7 +108,8 @@ The site is built by `build.js` with Node's built-in modules only (no `npm insta
 - `content/en/*.html`, `content/nl/*.html`: guide and page fragments. Each starts with `<!--meta {JSON} -->` (see the comment at the top of `build.js`).
 - `js/`: calculator code (tax engine, translations, app).
 - `css/site.css`: the compiled stylesheet. Generated, but committed: the build only copies it.
-- `design/`: sources for generated files (`site.tailwind.css`).
+- `img/og.png`: the social share image (1200×630), committed like `css/site.css`.
+- `design/`: sources for generated files (`site.tailwind.css`, `og.svg`).
 
 The build also makes a guides index per language (`/en/guides/`, `/nl/gidsen/`) and the guide links below the calculator from the guide fragments. The order and the key guides are `GUIDE_ORDER` and `KEY_GUIDES` in `build.js`.
 
@@ -128,6 +129,12 @@ Then open `http://localhost:8080/en/`.
 npm run css              # needs network access the first time (npx downloads the CLI); macOS or Linux shell
 ```
 `npm test` fails when a class on a page is missing from `css/site.css`. A class that is not a Tailwind utility goes in `CUSTOM_CLASSES` in `tests/build.test.js`.
+
+### Share image
+`img/og.png` is rendered from `design/og.svg` with the macOS `sips` tool. After a change to the SVG, run this, check the image and commit it (keep it under 150 KB):
+```bash
+sips -s format png design/og.svg --out img/og.png
+```
 
 ### Deploy
 `.github/workflows/deploy.yml` runs the tests, builds `dist/` and deploys it to GitHub Pages on every push to `main`. In the repository settings, set Pages → Source to "GitHub Actions". For a custom domain, change `baseUrl` in `site.json`: the build then writes the `CNAME` file.
