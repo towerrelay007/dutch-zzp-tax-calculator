@@ -206,6 +206,10 @@ test('search-demand titles and sections (AC-12)', async () => {
     has(nl[guide].meta.title, phrase); has(nl[guide].meta.h1, phrase);
   }
   has(nl['net-income'].body, '<h2>Naast loondienst');
+  for (const [meta, start] of [[en['net-income'].meta, 'How much tax'], [nl['net-income'].meta, 'Hoeveel belasting']]) {
+    assert.ok(meta.description.startsWith(start), `description starts with "${start}"`);
+    assert.ok(meta.description.length <= 160, `description is ${meta.description.length} characters`);
+  }
   for (const [guide, phrase] of [['net-income', 'how much tax'], ['btw-kor', 'VAT return']]) {
     has(en[guide].meta.title, phrase); has(en[guide].meta.h1, phrase);
   }
