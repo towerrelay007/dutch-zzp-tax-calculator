@@ -2,7 +2,7 @@
 
 A clean, responsive net income and Dutch tax calculator for Dutch sole proprietors (*ZZP'ers* and *eenmanszaken*), published as a small bilingual (English and Dutch) static site.
 
-**Live Calculator:** [https://towerrelay007.github.io/dutch-zzp-tax-calculator/](https://towerrelay007.github.io/dutch-zzp-tax-calculator/)
+**Live Calculator:** [https://zzphelder.nl/](https://zzphelder.nl/)
 
 ---
 

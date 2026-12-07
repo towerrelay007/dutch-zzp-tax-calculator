@@ -354,8 +354,10 @@ test('build fails on bad meta, duplicate pairId and missing pair partner', async
 });
 
 test('CNAME only for custom domains', async () => {
-  const gh = await fixtureSite();
-  assert.ok(!fs.existsSync(path.join(gh.outDir, 'CNAME')), 'no CNAME for github.io');
+  const ghRoot = tempRoot({ baseUrl: 'https://towerrelay007.github.io/dutch-zzp-tax-calculator' });
+  const ghOut = tmp('dist');
+  await build({ root: ghRoot, contentDir: path.join(ROOT, FIXTURES), partnersFile: PARTNERS, outDir: ghOut, now: NOW });
+  assert.ok(!fs.existsSync(path.join(ghOut, 'CNAME')), 'no CNAME for github.io');
   const root = tempRoot({ baseUrl: 'https://zzphelder.nl' });
   const outDir = tmp('dist');
   await build({ root, contentDir: path.join(ROOT, FIXTURES), partnersFile: PARTNERS, outDir, now: NOW });
@@ -366,10 +368,11 @@ test('CNAME only for custom domains', async () => {
 });
 
 test('contact email omitted when empty, shown when set', async () => {
-  const empty = await fixtureSite();
-  assert.equal(SITE.contactEmail, '');
-  assert.ok(empty.result.warnings.some(w => /contactEmail/.test(w)), 'warns about empty contactEmail');
-  for (const file of htmlFiles(empty.outDir)) assert.ok(!read(empty.outDir, file).includes('mailto:'), `${file}: no contact`);
+  const emptyRoot = tempRoot({ contactEmail: '' });
+  const emptyOut = tmp('dist');
+  const empty = await build({ root: emptyRoot, contentDir: path.join(ROOT, FIXTURES), partnersFile: PARTNERS, outDir: emptyOut, now: NOW });
+  assert.ok(empty.warnings.some(w => /contactEmail/.test(w)), 'warns about empty contactEmail');
+  for (const file of htmlFiles(emptyOut)) assert.ok(!read(emptyOut, file).includes('mailto:'), `${file}: no contact`);
 
   const root = tempRoot({ contactEmail: 'ads@example.nl' });
   const outDir = tmp('dist');
@@ -456,7 +459,7 @@ test('guide pages show last-checked date, related guides and a calculator call-t
   assert.ok(en.includes('2026-12-05'), 'last checked date');
   assert.ok(en.includes(`href="${BASE_PATH}/en/sample-page/"`), 'related link to the sample page');
   assert.ok(en.includes(`href="${BASE_PATH}/en/#rate=85&amp;hours=1400"`), 'fragment {{base}} link replaced');
-  assert.ok(/<a [^>]*href="\/dutch-zzp-tax-calculator\/en\/"[^>]*>[^<]*calculator/i.test(en), 'calculator call-to-action');
+  assert.match(en, new RegExp(`<a [^>]*href="${BASE_PATH}/en/"[^>]*>[^<]*calculator`, 'i'), 'calculator call-to-action');
   assert.match(en, new RegExp(`<a [^>]*id="langNL"[^>]*href="${BASE_PATH}/nl/gidsen/voorbeeld-gids/"`), 'language switch to the pair');
 });
 
