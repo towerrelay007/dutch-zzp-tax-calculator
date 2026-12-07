@@ -31,7 +31,7 @@ function tempRoot(siteOverrides) {
   const root = tmp('root');
   fs.writeFileSync(path.join(root, 'site.json'), JSON.stringify({ ...SITE, ...siteOverrides }, null, 2));
   fs.cpSync(path.join(ROOT, 'templates'), path.join(root, 'templates'), { recursive: true });
-  fs.cpSync(path.join(ROOT, 'js'), path.join(root, 'js'), { recursive: true });
+  for (const dir of ['js', 'css']) fs.cpSync(path.join(ROOT, dir), path.join(root, dir), { recursive: true });
   fs.copyFileSync(path.join(ROOT, 'favicon.svg'), path.join(root, 'favicon.svg'));
   fs.copyFileSync(path.join(ROOT, 'partners.json'), path.join(root, 'partners.json'));
   return root;
@@ -84,7 +84,7 @@ test('writes calculator, redirect, 404, sitemap and robots', async () => {
   const { outDir, result } = await fixtureSite();
   for (const file of ['en/index.html', 'nl/index.html', 'index.html', '404.html', 'sitemap.xml', 'robots.txt',
     'en/guides/sample-guide/index.html', 'nl/gidsen/voorbeeld-gids/index.html',
-    'en/sample-page/index.html', 'nl/voorbeeldpagina/index.html', 'en/guides/index.html', 'nl/gidsen/index.html', 'js/app.js', 'js/tax-engine.js', 'favicon.svg']) {
+    'en/sample-page/index.html', 'nl/voorbeeldpagina/index.html', 'en/guides/index.html', 'nl/gidsen/index.html', 'js/app.js', 'js/tax-engine.js', 'css/site.css', 'favicon.svg']) {
     assert.ok(fs.existsSync(path.join(outDir, file)), `${file} must exist`);
   }
   assert.ok(Array.isArray(result.pages) && Array.isArray(result.warnings));
@@ -225,6 +225,7 @@ test('subpath build: every root-relative URL carries the subpath', async () => {
     const urls = [...html.matchAll(/(?:href|src)="(\/[^"]*)"/g)].map(m => m[1]);
     assert.ok(urls.length > 0, `${file} has root-relative URLs`);
     for (const url of urls) assert.ok(url.startsWith(`${SUBPATH}/`), `${file}: ${url} must start with ${SUBPATH}/`);
+    if (file !== 'index.html') assert.ok(urls.includes(`${SUBPATH}/css/site.css`), `${file}: stylesheet on the subpath`);
     checked += urls.length;
   }
   assert.ok(checked > 0);
@@ -889,9 +890,9 @@ test('lastChecked must be a real calendar date', async () => {
 });
 
 test('build refuses an outDir that would delete source', async () => {
-  const guarded = ['content', 'tests', '.git', 'js', 'templates'];
+  const guarded = ['content', 'tests', '.git', 'js', 'css', 'templates'];
   // A throwaway root: if the guard fails, only temp files are lost.
-  for (const outDir of ['.', 'js', 'content', 'templates', 'tests', '.git', 'js/sub', 'tests/fixtures', 'link-to-js', 'drafts']) {
+  for (const outDir of ['.', 'js', 'css', 'img', 'design', 'content', 'templates', 'tests', '.git', 'js/sub', 'tests/fixtures', 'link-to-js', 'drafts']) {
     const root = tempRoot({});
     for (const dir of ['content', 'tests', '.git', 'drafts']) fs.mkdirSync(path.join(root, dir));
     fs.symlinkSync(path.join(root, 'js'), path.join(root, 'link-to-js'));
@@ -1114,4 +1115,49 @@ test('guides index and calculator block follow the content and base URL', async 
   assert.ok(index.includes('>Guide &lt;A&gt; &amp; co</a>'));
   assert.ok(index.includes('A &quot;quoted&quot; &lt;b&gt; &amp; more.</p>'));
   assert.ok(guidesBlock(read(outDir, 'en/index.html')).includes('href="/en/guides/"'));
+});
+
+/** The fixture site and the real content: real fragments may use other classes. */
+const bothSites = async () => [(await fixtureSite()).outDir, (await realSite()).outDir];
+
+// Classes that are not Tailwind utilities: styled in the <style> of layout.html, or only hooks.
+const CUSTOM_CLASSES = new Set([
+  'active', 'font-mono-num', 'lang-btn', 'left-card', 'main-grid', 'paid-links', 'partner-card', 'partner-cards',
+  'partner-criteria', 'partner-disclosure', 'partner-label', 'partner-table', 'partner-unverified', 'preset-chip',
+  'prose', 'right-card', 'tab-btn', 'tip-box', 'tip-bubble', 'tip-container', 'year-btn'
+]);
+
+test('pages use the precompiled stylesheet, not the Tailwind browser CDN', async () => {
+  for (const outDir of await bothSites()) {
+    assert.ok(fs.existsSync(path.join(outDir, 'css/site.css')), 'css/site.css is in the output');
+    for (const file of htmlFiles(outDir)) {
+      const html = read(outDir, file);
+      assert.ok(!html.includes('@tailwindcss/browser') && !html.includes('cdn.jsdelivr.net/npm/@tailwindcss'), `${file}: no Tailwind CDN`);
+      assert.ok(!/jsdelivr/i.test(html), `${file}: the site no longer uses jsDelivr, so no page may say so`);
+      // The root redirect does not use the layout and has no Tailwind classes.
+      if (file !== 'index.html') assert.ok(html.includes(`<link rel="stylesheet" href="${BASE_PATH}/css/site.css">`), `${file}: links site.css`);
+    }
+  }
+});
+
+test('every class in the pages and in app.js is in css/site.css (run `npm run css`)', async () => {
+  const tokens = new Set();
+  for (const outDir of await bothSites()) {
+    for (const file of htmlFiles(outDir)) {
+      for (const [, list] of read(outDir, file).matchAll(/\sclass="([^"]*)"/g)) {
+        for (const token of decode(list).split(/\s+/)) if (token) tokens.add(token);
+      }
+    }
+  }
+  for (const [, args] of read(ROOT, 'js/app.js').matchAll(/classList\.(?:add|remove|toggle)\(([^)]*)\)/g)) {
+    for (const [, token] of args.matchAll(/'([^']+)'/g)) tokens.add(token);
+  }
+  const css = read(ROOT, 'css/site.css');
+  // A class selector as CSS writes it: "sm:py-1.5" is ".sm\:py-1\.5".
+  const inCss = token => {
+    const selector = '.' + token.replace(/[^\w-]/g, '\\$&').replace(/^\d/, d => `\\3${d} `);
+    return new RegExp(selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\w\\\\-])').test(css);
+  };
+  assert.ok(tokens.size > 100, 'the scan found the classes');
+  assert.deepEqual([...tokens].filter(token => !CUSTOM_CLASSES.has(token) && !inCss(token)).sort(), []);
 });

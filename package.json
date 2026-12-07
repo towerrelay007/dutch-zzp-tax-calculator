@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "node build.js",
+    "css": "npx --yes -p tailwindcss@4.1.18 -p @tailwindcss/cli@4.1.18 -c 'b=$(command -v tailwindcss); NODE_PATH=\"${b%/.bin/tailwindcss}\" tailwindcss -i design/site.tailwind.css -o css/site.css --minify'",
     "test": "node --test tests/*.test.js"
   },
   "keywords": [

@@ -7,8 +7,8 @@
     <meta name="description" content="%%DESCRIPTION%%">
 %%HEAD%%
     <link rel="icon" type="image/svg+xml" href="{{base}}/favicon.svg">
-    <!-- Tailwind CSS modern browser compiler -->
-    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <!-- Precompiled Tailwind CSS: run `npm run css` after adding new classes -->
+    <link rel="stylesheet" href="{{base}}/css/site.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -90,7 +90,7 @@
             text-align: center;
         }
 
-        /* Guide and page text (no typography plugin on the Tailwind CDN build) */
+        /* Guide and page text (no typography plugin) */
         .prose { font-size: 16px; line-height: 1.7; color: #1e293b; max-width: 72ch; }
         .prose h2 { font-size: 22px; font-weight: 700; margin: 2rem 0 0.75rem; color: #0f172a; }
         .prose h3 { font-size: 18px; font-weight: 600; margin: 1.5rem 0 0.5rem; color: #0f172a; }

@@ -23,7 +23,7 @@ A clean, responsive net income and Dutch tax calculator for Dutch sole proprieto
 - **Personal Deductions:** AOV (disability insurance) premiums and Pension/Lijfrente (jaarruimte/reserveringsruimte) are deducted from Box 1 income as uitgaven voor inkomensvoorzieningen. They are not business costs and do not lower the Zvw base.
 - **Revenue Distribution Visualization:** Color-coded distribution bar displaying your revenue breakdown (Net income, Tax/Zvw, Pension & AOV, Expenses).
 - **URL Bookmark & Share:** Inputs automatically synchronize with the URL hash for easy sharing and saving.
-- **Zero-Dependency Build:** Pure HTML5, modern vanilla JavaScript (ES modules), and Tailwind CSS. A small `build.js` (Node built-ins only, no npm install) writes the static site into `dist/`.
+- **Zero-Dependency Build:** Pure HTML5, modern vanilla JavaScript (ES modules), and a precompiled Tailwind CSS stylesheet. A small `build.js` (Node built-ins only, no npm install) writes the static site into `dist/`.
 
 ---
 
@@ -107,6 +107,8 @@ The site is built by `build.js` with Node's built-in modules only (no `npm insta
 - `partners.json`: bank partners and their affiliate links (see [Partners](#-partners)).
 - `content/en/*.html`, `content/nl/*.html`: guide and page fragments. Each starts with `<!--meta {JSON} -->` (see the comment at the top of `build.js`).
 - `js/`: calculator code (tax engine, translations, app).
+- `css/site.css`: the compiled stylesheet. Generated, but committed: the build only copies it.
+- `design/`: sources for generated files (`site.tailwind.css`).
 
 The build also makes a guides index per language (`/en/guides/`, `/nl/gidsen/`) and the guide links below the calculator from the guide fragments. The order and the key guides are `GUIDE_ORDER` and `KEY_GUIDES` in `build.js`.
 
@@ -119,6 +121,13 @@ All internal links start with the path of `site.json` `baseUrl`. The base path i
 cd dist && python3 -m http.server 8080
 ```
 Then open `http://localhost:8080/en/`.
+
+### Stylesheet
+`css/site.css` is compiled from `design/site.tailwind.css` with the Tailwind CLI, pinned to 4.1.18. Re-run it after adding new classes in `templates/`, `content/`, `js/` or `build.js`, and commit the result:
+```bash
+npm run css              # needs network access the first time (npx downloads the CLI); macOS or Linux shell
+```
+`npm test` fails when a class on a page is missing from `css/site.css`. A class that is not a Tailwind utility goes in `CUSTOM_CLASSES` in `tests/build.test.js`.
 
 ### Deploy
 `.github/workflows/deploy.yml` runs the tests, builds `dist/` and deploys it to GitHub Pages on every push to `main`. In the repository settings, set Pages → Source to "GitHub Actions". For a custom domain, change `baseUrl` in `site.json`: the build then writes the `CNAME` file.

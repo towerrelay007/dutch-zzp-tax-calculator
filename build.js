@@ -113,7 +113,7 @@ const DISCLOSURE_MARKER = /^<!--\s*partners:disclosure\s*-->$/;
 const LINK_TAG = /<a(?=[\s/])(?:"[^"]*"|'[^']*'|[^"'>])*>/gi;
 const ATTRIBUTE = /([^\s"'>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g;
 // Paths under the root that hold source files: never an output directory, nor inside one.
-const SOURCE_PATHS = ['js', 'content', 'templates', 'tests', 'docs', '.git', '.github', 'partners.json', 'site.json'];
+const SOURCE_PATHS = ['js', 'css', 'img', 'design', 'content', 'templates', 'tests', 'docs', '.git', '.github', 'partners.json', 'site.json'];
 // Result fields that are percentages: multiplier to get a percent number.
 const PERCENT_FIELDS = { effectiveTaxRate: 1, netMargin: 1, zvwRate: 100 };
 
@@ -991,7 +991,7 @@ export async function build({ root = process.cwd(), contentDir = 'content', outD
     fs.mkdirSync(path.dirname(path.join(out, file)), { recursive: true });
     fs.writeFileSync(path.join(out, file), data);
   }
-  fs.cpSync(path.join(root, 'js'), path.join(out, 'js'), { recursive: true });
+  for (const dir of ['js', 'css']) fs.cpSync(path.join(root, dir), path.join(out, dir), { recursive: true });
   fs.copyFileSync(path.join(root, 'favicon.svg'), path.join(out, 'favicon.svg'));
 
   return { pages: result, warnings };

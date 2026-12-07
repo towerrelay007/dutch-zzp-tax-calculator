@@ -1,0 +1,7 @@
+/* Input for `npm run css`, which writes css/site.css. Only the listed sources are scanned. */
+@import "tailwindcss" source(none);
+
+@source "../templates";
+@source "../content";
+@source "../js";
+@source "../build.js";
