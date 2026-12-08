@@ -1,7 +1,7 @@
 ---
 summary: Earn only through disclosed affiliate links; no display ads; site shows a contact email only, no name
 type: decision
-status: accepted
+status: superseded by 2026-12-09-cookieless-visitor-analytics.md
 date: 2026-12-05
 decided-by: user
 ---

@@ -119,6 +119,13 @@ test('calculator text is pre-rendered per language', async () => {
   assert.match(en, new RegExp(`<script type="module" src="${BASE_PATH}/js/app.js"></script>`));
 });
 
+test('every page loads the cookieless Cloudflare Web Analytics beacon', async () => {
+  const { outDir } = await fixtureSite();
+  for (const file of ['en/index.html', 'nl/index.html', '404.html']) {
+    assert.match(read(outDir, file), /<script defer src="https:\/\/static\.cloudflareinsights\.com\/beacon\.min\.js" data-cf-beacon='\{"token": "[0-9a-f]{32}"\}'><\/script>/, file);
+  }
+});
+
 test('calculator template inputs match the shared calculator defaults', () => {
   const tpl = read(ROOT, 'templates/calculator.html');
   const val = id => Number(new RegExp(`id="${id}" value="([^"]*)"`).exec(tpl)[1]);
