@@ -294,6 +294,33 @@ test('2027 guides explain bill status and concrete changes without build termino
   }
 });
 
+test('CTR meta targets (AC-1)', () => {
+  const byPair = lang => Object.fromEntries(fragments(lang).map(parseFragment).map(({ meta }) => [meta.pairId, meta]));
+  const targets = [
+    ['nl', 'business-bank', ['zakelijke rekening', 'vergelijken'], ['vergelijk']],
+    ['nl', 'zelfstandigenaftrek', ['zelfstandigenaftrek', '2026', '2027'], ['mkb-winstvrijstelling']],
+    ['nl', 'startersaftrek', ['startersaftrek', '2026', '2027'], ['startersaftrek']],
+    ['en', 'startersaftrek', ['startersaftrek', '2026', '2027'], ['startersaftrek']],
+    ['nl', 'mkb-winstvrijstelling', ['mkb-winstvrijstelling', '2026', 'percentage'], ['per jaar']],
+    ['en', 'mkb-winstvrijstelling', ['MKB', '2026', 'percentage'], ['per year']]
+  ];
+  const has = (text, phrase) => assert.match(text, new RegExp(escaped(phrase).replace(/'/g, "['’]"), 'i'));
+
+  for (const [lang, pairId, titleWords, descriptionWords] of targets) {
+    const meta = byPair(lang)[pairId];
+    for (const word of titleWords) has(meta.title, word);
+    for (const word of descriptionWords) has(meta.description, word);
+    assert.ok(meta.title.length <= 60, `${lang} ${pairId}: title is ${meta.title.length} characters`);
+    assert.ok(meta.description.length <= 160, `${lang} ${pairId}: description is ${meta.description.length} characters`);
+  }
+
+  const calculator = SITE.calculator.nl;
+  for (const word of ['inkomstenbelasting', 'berekenen']) has(calculator.title, word);
+  has(calculator.description, 'berekenen');
+  assert.ok(calculator.title.length <= 60, `NL calculator title is ${calculator.title.length} characters`);
+  assert.ok(calculator.description.length <= 160, `NL calculator description is ${calculator.description.length} characters`);
+});
+
 test('2027 guides disclose every provisional input and use distinct language outlines', () => {
   const nl = fs.readFileSync(path.join(CONTENT, 'nl', 'zzp-2027.html'), 'utf8');
   const en = fs.readFileSync(path.join(CONTENT, 'en', 'zzp-2027.html'), 'utf8');
