@@ -113,7 +113,7 @@
   {
     "id": "wise",
     "name": "Wise Business",
-    "url": "",
+    "url": "https://wise.prf.hn/click/camref:1011l6yMQL/destination:https%3A%2F%2Fwise.com%2Fnl%2Fbusiness%2F",
     "fallbackUrl": "https://wise.com/nl/business/",
     "active": true,
     "verified": true,
