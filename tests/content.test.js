@@ -183,6 +183,35 @@ test('net income, hourly rate and KVK guides lead to the Wet DBA guide', () => {
   }
 });
 
+test('net income tables (AC-4)', () => {
+  const expected = new Set();
+  for (const rate of [40, 60, 80, 100]) {
+    for (const year of [2026, 2027]) {
+      expected.add(`${rate}:${year}:1400:1`);
+      expected.add(`${rate}:${year}:1000:0`);
+    }
+  }
+
+  for (const lang of LANGUAGES) {
+    const fragment = fragments(lang).map(parseFragment).find(({ meta }) => meta.pairId === 'net-income-tables');
+    assert.ok(fragment, `${lang}: net income tables guide exists`);
+    const { meta, body } = fragment;
+    const values = [...body.matchAll(/{{calc\s+([^}]*)}}/g)]
+      .map(match => Object.fromEntries(match[1].trim().split(/\s+/).map(part => part.split('='))))
+      .filter(args => args.field === 'netAnnual');
+    const actual = new Set(values.map(args => `${args.rate}:${args.year}:${args.hours}:${args.uc}`));
+    assert.deepEqual(actual, expected, `${lang}: net-income placeholders cover the required table cases`);
+    assert.equal(values.length, 16, `${lang}: exactly 16 net-income placeholders`);
+    for (const args of values) {
+      for (const [key, value] of Object.entries({ exp: '6000', aov: '0', pension: '0', sa: '0' })) {
+        assert.equal(args[key], value, `${lang}: ${key} is fixed for every table cell`);
+      }
+    }
+    assert.equal(/€\s*\d/.test(plainText(body)), false, `${lang}: no hand-typed euro result`);
+    assert.ok(meta.related.length >= 2, `${lang}: at least two related guides`);
+  }
+});
+
 test('search-demand titles and sections (AC-12)', async () => {
   const byPair = lang => Object.fromEntries(fragments(lang).map(parseFragment).map(({ meta, body }) => [meta.pairId, { meta, body }]));
   const en = byPair('en');
@@ -246,14 +275,14 @@ test('search-demand titles and sections (AC-12)', async () => {
       'startersaftrek': 'starter-deduction', 'changes-2027': 'zzp-changes-2027', 'mkb-winstvrijstelling': 'mkb-profit-exemption',
       zvw: 'zvw-contribution', 'hourly-rate': 'set-freelance-hourly-rate', 'voorlopige-aanslag': 'provisional-tax-assessment',
       'aov-pension': 'aov-and-pension', 'start-zzp-kvk': 'register-zzp-kvk', 'business-bank': 'business-bank-account',
-      'wet-dba': 'wet-dba-false-self-employment'
+      'wet-dba': 'wet-dba-false-self-employment', 'net-income-tables': 'net-income-per-hourly-rate'
     },
     nl: {
       'net-income': 'hoeveel-belasting-zzp', 'btw-kor': 'btw-aangifte-en-kor', 'zelfstandigenaftrek': 'zelfstandigenaftrek',
       startersaftrek: 'startersaftrek', 'changes-2027': 'wat-verandert-er-in-2027', 'mkb-winstvrijstelling': 'mkb-winstvrijstelling',
       zvw: 'zvw-bijdrage', 'hourly-rate': 'uurtarief-bepalen', 'voorlopige-aanslag': 'voorlopige-aanslag-zzp',
       'aov-pension': 'aov-en-pensioen', 'start-zzp-kvk': 'eenmanszaak-inschrijven-kvk', 'business-bank': 'zakelijke-rekening-zzp',
-      'wet-dba': 'wet-dba-schijnzelfstandigheid'
+      'wet-dba': 'wet-dba-schijnzelfstandigheid', 'net-income-tables': 'netto-per-uurtarief-zzp'
     }
   };
   for (const [lang, guides] of [['en', en], ['nl', nl]]) {
@@ -385,7 +414,7 @@ test('site is complete', async () => {
   const expectedGuides = [
     'net-income', 'zelfstandigenaftrek', 'mkb-winstvrijstelling', 'zvw',
     'startersaftrek', 'btw-kor', 'hourly-rate', 'voorlopige-aanslag',
-    'aov-pension', 'start-zzp-kvk', 'business-bank', 'wet-dba', 'changes-2027'
+    'aov-pension', 'start-zzp-kvk', 'business-bank', 'wet-dba', 'changes-2027', 'net-income-tables'
   ].sort();
   const expectedPages = ['about', 'disclosure', 'privacy'];
 
@@ -419,8 +448,8 @@ test('site is complete', async () => {
       }
     }
     assert.deepEqual(sitemapLocs, expectedSitemapLocs.sort(),
-      'sitemap has the exact 26 guide, 6 page, 2 calculator and 2 index URLs');
-    assert.equal(sitemapLocs.length, 36);
+      'sitemap has the exact 28 guide, 6 page, 2 calculator and 2 index URLs');
+    assert.equal(sitemapLocs.length, 38);
   } finally {
     fs.rmSync(outDir, { recursive: true, force: true });
   }

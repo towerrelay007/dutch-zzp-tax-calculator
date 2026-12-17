@@ -992,7 +992,7 @@ const INDEX = {
   en: { dir: 'guides', label: 'Guides', all: 'All guides', title: 'ZZP tax guides for freelancers in the Netherlands' },
   nl: { dir: 'gidsen', label: 'Gidsen', all: 'Alle gidsen', title: "Gidsen over belasting voor zzp'ers" }
 };
-const KEY_GUIDES = ['net-income', 'zelfstandigenaftrek', 'hourly-rate', 'voorlopige-aanslag', 'business-bank'];
+const KEY_GUIDES = ['net-income', 'zelfstandigenaftrek', 'hourly-rate', 'voorlopige-aanslag', 'business-bank', 'net-income-tables'];
 
 let realBuild;
 async function realSite() {
@@ -1020,7 +1020,7 @@ test("every guide is linked from its language's index", async () => {
   const { outDir } = await realSite();
   for (const lang of ['en', 'nl']) {
     const guides = realGuides(lang);
-    assert.equal(guides.length, 13);
+    assert.equal(guides.length, 14);
     const listed = links(/<main[\s\S]*<\/main>/.exec(read(outDir, indexFile(lang)))[0])
       .filter(l => l.href.startsWith(indexPath(lang)) && l.href !== indexPath(lang));
     assert.deepEqual(listed.map(l => l.href).sort(), guides.map(g => guidePath(lang, g)).sort(), `${lang}: index lists every guide once`);
