@@ -5,9 +5,9 @@
 
 <h2>Fixed assumptions behind the comparison</h2>
 
-<p>Every table cell uses 6,000 of annual business expenses. AOV disability insurance and pension contributions are set to zero, the starter deduction is off, and the calculation assumes profit from a sole trader or a similar unincorporated business. VAT is not included: VAT collected from a client is not income that is freely available to spend. Your own net result changes if your costs, insurance or pension saving differ.</p>
+<p>Every table cell uses 6,000 euro of annual business expenses. AOV disability insurance and pension contributions are set to zero, the starter deduction is off, and the calculation assumes profit from a sole trader or a similar unincorporated business. VAT is not included: VAT collected from a client is not income that is freely available to spend. Your own net result changes if your costs, insurance or pension saving differ.</p>
 
-<p>There are two work situations in each table. The first uses 1,400 billable hours and has the hours criterion switched on. The second uses 1,000 billable hours and has it switched off. That does not mean that only client-paid time counts for the criterion; administration, sales and preparation can count as business hours. For the zelfstandigenaftrek, you generally need to spend at least 1,225 hours on the business. Check the conditions on the <a href="https://www.belastingdienst.nl/wps/wcm/connect/nl/ondernemers/content/hoe-voldoe-ik-aan-het-urencriterium">Belastingdienst page about the hours criterion</a>.</p>
+<p>There are two work situations in each table. The first uses 1,400 billable hours and has the hours criterion switched on. The second uses 1,000 billable hours and has it switched off. That does not mean that only client-paid time counts for the criterion; administration, sales and preparation can count as business hours. For the zelfstandigenaftrek, you generally need to spend at least 1,225 hours on the business. Check the conditions on the <a href="https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/zakelijk/winst/inkomstenbelasting/inkomstenbelasting_voor_ondernemers/voorwaarden_urencriterium">Belastingdienst page about the hours criterion</a>.</p>
 
 <p>The columns use rates of 40, 60, 80 and 100. They are not recommended prices and they do not include VAT. Their purpose is simply to make the relationship between a rate and a working year visible under the same assumptions. A photographer paying for equipment hire has a different cost base from a consultant who mainly pays for software. A freelancer working intermittent assignments may also have a very different chance of selling 1,400 hours from someone with a continuing contract.</p>
 
@@ -16,7 +16,7 @@
 <p>Read the hours and hours-criterion status in each row before comparing the columns. The amounts are calculated by the same site calculator at build time. That keeps the table aligned with what you see when you enter the same inputs yourself, rather than leaving an old hand-written example on the page.</p>
 
 <table>
-  <thead><tr><th>Situation</th><th>Rate 40</th><th>Rate 60</th><th>Rate 80</th><th>Rate 100</th></tr></thead>
+  <thead><tr><th>Situation</th><th>40 euro per hour</th><th>60 euro per hour</th><th>80 euro per hour</th><th>100 euro per hour</th></tr></thead>
   <tbody>
     <tr><td>1,400 hours, hours criterion on</td><td>{{calc year=2026 rate=40 hours=1400 exp=6000 aov=0 pension=0 uc=1 sa=0 field=netAnnual}}</td><td>{{calc year=2026 rate=60 hours=1400 exp=6000 aov=0 pension=0 uc=1 sa=0 field=netAnnual}}</td><td>{{calc year=2026 rate=80 hours=1400 exp=6000 aov=0 pension=0 uc=1 sa=0 field=netAnnual}}</td><td>{{calc year=2026 rate=100 hours=1400 exp=6000 aov=0 pension=0 uc=1 sa=0 field=netAnnual}}</td></tr>
     <tr><td>1,000 hours, hours criterion off</td><td>{{calc year=2026 rate=40 hours=1000 exp=6000 aov=0 pension=0 uc=0 sa=0 field=netAnnual}}</td><td>{{calc year=2026 rate=60 hours=1000 exp=6000 aov=0 pension=0 uc=0 sa=0 field=netAnnual}}</td><td>{{calc year=2026 rate=80 hours=1000 exp=6000 aov=0 pension=0 uc=0 sa=0 field=netAnnual}}</td><td>{{calc year=2026 rate=100 hours=1000 exp=6000 aov=0 pension=0 uc=0 sa=0 field=netAnnual}}</td></tr>
@@ -25,12 +25,12 @@
 
 <p>The lower row is not a penalty for having a quieter year. It shows two effects at once: less billable work means less turnover, and the zelfstandigenaftrek is not used in this comparison. Your own hours criterion may still be met through non-billable business work. Only switch it on when your time records and the other conditions support that choice.</p>
 
-<h2>Net income by hourly rate in 2027</h2>
+<h2>Net income by hourly rate in 2027 (provisional)</h2>
 
 <p>For 2027 the input values stay the same, so you can see the tax-calculation difference without changing costs or planning at the same time. The 2027 results are provisional because tax rules and figures for that year can still change. Use them to plan a buffer, not to commit every last part of the estimate to fixed personal spending.</p>
 
 <table>
-  <thead><tr><th>Situation</th><th>Rate 40</th><th>Rate 60</th><th>Rate 80</th><th>Rate 100</th></tr></thead>
+  <thead><tr><th>Situation</th><th>40 euro per hour</th><th>60 euro per hour</th><th>80 euro per hour</th><th>100 euro per hour</th></tr></thead>
   <tbody>
     <tr><td>1,400 hours, hours criterion on</td><td>{{calc year=2027 rate=40 hours=1400 exp=6000 aov=0 pension=0 uc=1 sa=0 field=netAnnual}}</td><td>{{calc year=2027 rate=60 hours=1400 exp=6000 aov=0 pension=0 uc=1 sa=0 field=netAnnual}}</td><td>{{calc year=2027 rate=80 hours=1400 exp=6000 aov=0 pension=0 uc=1 sa=0 field=netAnnual}}</td><td>{{calc year=2027 rate=100 hours=1400 exp=6000 aov=0 pension=0 uc=1 sa=0 field=netAnnual}}</td></tr>
     <tr><td>1,000 hours, hours criterion off</td><td>{{calc year=2027 rate=40 hours=1000 exp=6000 aov=0 pension=0 uc=0 sa=0 field=netAnnual}}</td><td>{{calc year=2027 rate=60 hours=1000 exp=6000 aov=0 pension=0 uc=0 sa=0 field=netAnnual}}</td><td>{{calc year=2027 rate=80 hours=1000 exp=6000 aov=0 pension=0 uc=0 sa=0 field=netAnnual}}</td><td>{{calc year=2027 rate=100 hours=1000 exp=6000 aov=0 pension=0 uc=0 sa=0 field=netAnnual}}</td></tr>
