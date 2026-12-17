@@ -381,6 +381,7 @@ test('CTR meta targets (AC-1)', () => {
 
   const calculator = SITE.calculator.nl;
   for (const word of ['inkomstenbelasting', 'berekenen']) has(calculator.title, word);
+  has(calculator.title, '2025–2027');
   has(calculator.description, 'berekenen');
   assert.ok(calculator.title.length <= 60, `NL calculator title is ${calculator.title.length} characters`);
   assert.ok(calculator.description.length <= 160, `NL calculator description is ${calculator.description.length} characters`);
