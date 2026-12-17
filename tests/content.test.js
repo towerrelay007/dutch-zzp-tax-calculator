@@ -215,7 +215,7 @@ test('net income tables (AC-4)', () => {
 test('new guide pairs have at least two related guides', () => {
   for (const lang of LANGUAGES) {
     const metas = fragments(lang).map(parseFragment).map(({ meta }) => meta);
-    for (const pairId of ['net-income-tables', 'zzp-meaning']) {
+    for (const pairId of ['net-income-tables', 'zzp-meaning', 'zzp-after-aow']) {
       const meta = metas.find(candidate => candidate.pairId === pairId);
       assert.ok(meta, `${lang}: ${pairId} guide exists`);
       assert.ok(meta.related.length >= 2, `${lang} ${pairId}: at least two related guides`);
@@ -286,18 +286,33 @@ test('search-demand titles and sections (AC-12)', async () => {
       'startersaftrek': 'starter-deduction', 'changes-2027': 'zzp-changes-2027', 'mkb-winstvrijstelling': 'mkb-profit-exemption',
       zvw: 'zvw-contribution', 'hourly-rate': 'set-freelance-hourly-rate', 'voorlopige-aanslag': 'provisional-tax-assessment',
       'aov-pension': 'aov-and-pension', 'start-zzp-kvk': 'register-zzp-kvk', 'business-bank': 'business-bank-account',
-      'wet-dba': 'wet-dba-false-self-employment', 'net-income-tables': 'net-income-per-hourly-rate', 'zzp-meaning': 'what-is-zzp'
+      'wet-dba': 'wet-dba-false-self-employment', 'net-income-tables': 'net-income-per-hourly-rate', 'zzp-meaning': 'what-is-zzp',
+      'zzp-after-aow': 'zzp-after-state-pension-age'
     },
     nl: {
       'net-income': 'hoeveel-belasting-zzp', 'btw-kor': 'btw-aangifte-en-kor', 'zelfstandigenaftrek': 'zelfstandigenaftrek',
       startersaftrek: 'startersaftrek', 'changes-2027': 'wat-verandert-er-in-2027', 'mkb-winstvrijstelling': 'mkb-winstvrijstelling',
       zvw: 'zvw-bijdrage', 'hourly-rate': 'uurtarief-bepalen', 'voorlopige-aanslag': 'voorlopige-aanslag-zzp',
       'aov-pension': 'aov-en-pensioen', 'start-zzp-kvk': 'eenmanszaak-inschrijven-kvk', 'business-bank': 'zakelijke-rekening-zzp',
-      'wet-dba': 'wet-dba-schijnzelfstandigheid', 'net-income-tables': 'netto-per-uurtarief-zzp', 'zzp-meaning': 'wat-is-een-zzper'
+      'wet-dba': 'wet-dba-schijnzelfstandigheid', 'net-income-tables': 'netto-per-uurtarief-zzp', 'zzp-meaning': 'wat-is-een-zzper',
+      'zzp-after-aow': 'zzp-na-aow-leeftijd'
     }
   };
   for (const [lang, guides] of [['en', en], ['nl', nl]]) {
     for (const [pairId, slug] of Object.entries(expectedSlugs[lang])) assert.equal(guides[pairId].meta.slug, slug, `${lang} ${pairId}: slug`);
+  }
+});
+
+test('inline links to new guides (AC-5)', () => {
+  const expectedPaths = {
+    en: '/guides/zzp-after-state-pension-age/',
+    nl: '/gidsen/zzp-na-aow-leeftijd/'
+  };
+  for (const lang of LANGUAGES) {
+    const fragment = fragments(lang).map(parseFragment).find(({ meta }) => meta.pairId === 'aov-pension');
+    assert.ok(fragment, `${lang}: aov-pension guide exists`);
+    assert.ok(hrefs(fragment.body).some(href => href.endsWith(expectedPaths[lang])),
+      `${lang}: aov-pension body links to the AOW-age guide`);
   }
 });
 
@@ -425,7 +440,7 @@ test('site is complete', async () => {
   const expectedGuides = [
     'net-income', 'zelfstandigenaftrek', 'mkb-winstvrijstelling', 'zvw',
     'startersaftrek', 'btw-kor', 'hourly-rate', 'voorlopige-aanslag',
-    'aov-pension', 'start-zzp-kvk', 'business-bank', 'wet-dba', 'changes-2027', 'net-income-tables', 'zzp-meaning'
+    'aov-pension', 'zzp-after-aow', 'start-zzp-kvk', 'business-bank', 'wet-dba', 'changes-2027', 'net-income-tables', 'zzp-meaning'
   ].sort();
   const expectedPages = ['about', 'disclosure', 'privacy'];
 
@@ -459,8 +474,8 @@ test('site is complete', async () => {
       }
     }
     assert.deepEqual(sitemapLocs, expectedSitemapLocs.sort(),
-      'sitemap has the exact 30 guide, 6 page, 2 calculator and 2 index URLs');
-    assert.equal(sitemapLocs.length, 40);
+      'sitemap has the exact 32 guide, 6 page, 2 calculator and 2 index URLs');
+    assert.equal(sitemapLocs.length, 42);
   } finally {
     fs.rmSync(outDir, { recursive: true, force: true });
   }
