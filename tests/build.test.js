@@ -1020,7 +1020,7 @@ test("every guide is linked from its language's index", async () => {
   const { outDir } = await realSite();
   for (const lang of ['en', 'nl']) {
     const guides = realGuides(lang);
-    assert.equal(guides.length, 14);
+    assert.equal(guides.length, 15);
     const listed = links(/<main[\s\S]*<\/main>/.exec(read(outDir, indexFile(lang)))[0])
       .filter(l => l.href.startsWith(indexPath(lang)) && l.href !== indexPath(lang));
     assert.deepEqual(listed.map(l => l.href).sort(), guides.map(g => guidePath(lang, g)).sort(), `${lang}: index lists every guide once`);
@@ -1060,7 +1060,7 @@ test('guides index pages: SEO, order, descriptions and structured data', async (
     const items = [...main.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/g)].map(m => m[1]);
     const order = items.map(item => guides.find(g => guidePath(lang, g) === links(item)[0].href));
     assert.equal(order.length, guides.length);
-    assert.equal(order[0].pairId, 'net-income');
+    assert.equal(order[0].pairId, 'zzp-meaning');
     assert.equal(order.at(-1).pairId, 'business-bank');
     items.forEach((item, i) => assert.equal(decode(textOf(item, /<p[^>]*>([^<]*)<\/p>/) ?? ''), order[i].description, `${lang} ${order[i].pairId}: description`));
 
