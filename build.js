@@ -55,7 +55,7 @@ const RESERVED_SLUGS = new Set(['guides', 'gidsen', 'js']);
 const RESERVED_PAIR_IDS = new Set(['calculator', 'guides']); // pages that the build makes itself
 // Order of the guides index. A guide that is missing here is listed too, just before business-bank.
 const GUIDE_ORDER = [
-  'zzp-meaning', 'net-income', 'net-income-tables', 'zelfstandigenaftrek', 'startersaftrek', 'mkb-winstvrijstelling', 'zvw', 'hourly-rate',
+  'zzp-meaning', 'net-income', 'net-income-tables', 'zzp-alongside-job', 'zelfstandigenaftrek', 'startersaftrek', 'mkb-winstvrijstelling', 'zvw', 'hourly-rate',
   'voorlopige-aanslag', 'btw-kor', 'aov-pension', 'zzp-after-aow', 'start-zzp-kvk', 'wet-dba', 'business-bank'
 ];
 // Guides linked below the calculator.
