@@ -1,4 +1,4 @@
-<!--meta {"pairId":"mkb-winstvrijstelling","slug":"mkb-profit-exemption","type":"guide","title":"MKB profit exemption 2026: percentage per year","description":"MKB profit exemption percentage per year: see the 2026 rate, calculation and effect on taxable profit.","h1":"MKB-winstvrijstelling: the ZZP profit exemption","lastChecked":"2026-12-05","related":["net-income","zelfstandigenaftrek"],"faq":[{"q":"Do I need 1,225 hours for the MKB exemption?","a":"No. The MKB-winstvrijstelling does not use the urencriterium, although you must be an income-tax entrepreneur."},{"q":"What happens to the exemption with a loss?","a":"It makes a tax loss smaller, which is a disadvantage. This calculator clamps profit at zero, so it cannot model a loss."},{"q":"Is it a cash payment?","a":"No. It changes taxable profit. The cash effect depends on your full tax calculation."}]} -->
+<!--meta {"pairId":"mkb-winstvrijstelling","slug":"mkb-profit-exemption","type":"guide","title":"MKB profit exemption 2026: percentage per year","description":"MKB profit exemption percentage per year: see the 2026 rate, calculation and effect on taxable profit.","h1":"MKB-winstvrijstelling: the ZZP profit exemption","lastChecked":"2026-12-17","related":["net-income","zelfstandigenaftrek"],"faq":[{"q":"Do I need 1,225 hours for the MKB exemption?","a":"No. The MKB-winstvrijstelling does not use the urencriterium, although you must be an income-tax entrepreneur."},{"q":"What happens to the exemption with a loss?","a":"It makes a tax loss smaller, which is a disadvantage. This calculator clamps profit at zero, so it cannot model a loss."},{"q":"Is it a cash payment?","a":"No. It changes taxable profit. The cash effect depends on your full tax calculation."}]} -->
 <p>The MKB-winstvrijstelling sounds more complicated than it is. Once you are an entrepreneur for Dutch income tax, it is a percentage reduction applied to profit after the entrepreneurial deductions. You generally do not need to reach 1,225 hours for this one. That makes it relevant to part-time freelancers as well as people with a full diary.</p>
 
 <p>The word “exemption” can create the wrong expectation. It does not make all profit tax-free and it does not arrive as a payment. It reduces the taxable profit in the income-tax calculation. What you keep still depends on expenses, other deductions, tax credits and Zvw.</p>
@@ -12,6 +12,27 @@
 <h2>The 2026 and 2027 percentage</h2>
 
 <p>The MKB rate in the law is <strong>{{cfg year=2026 key=mkbRate}}</strong> in 2026 and <strong>{{cfg year=2027 key=mkbRate}}</strong> in 2027. The rate applies after the ondernemersaftrek. A deduction that changes the profit before it therefore also changes the base for the MKB exemption. The calculator handles that order for you.</p>
+
+<h2>MKB profit exemption percentage per year</h2>
+
+<p>Looking up an earlier return year? This overview gives the rate for each year. It applies to profit after the ondernemersaftrek, not to turnover.</p>
+
+<table>
+  <thead><tr><th>Year</th><th>Percentage</th></tr></thead>
+  <tbody>
+    <tr><td>2019</td><td>14%</td></tr>
+    <tr><td>2020</td><td>14%</td></tr>
+    <tr><td>2021</td><td>14%</td></tr>
+    <tr><td>2022</td><td>14%</td></tr>
+    <tr><td>2023</td><td>14%</td></tr>
+    <tr><td>2024</td><td>13.31%</td></tr>
+    <tr><td>2025</td><td>{{cfg year=2025 key=mkbRate}}</td></tr>
+    <tr><td>2026</td><td>{{cfg year=2026 key=mkbRate}}</td></tr>
+    <tr><td>2027</td><td>{{cfg year=2027 key=mkbRate}} (provisional)</td></tr>
+  </tbody>
+</table>
+
+<p>The hand-entered historical rates were checked against the Tax Administration’s return guidance for <a href="https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2019/ondernemersaftrek_en_investeringsaftrek">2019</a>, <a href="https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2020/ondernemersaftrek_en_investeringsaftrek">2020</a>, <a href="https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2021/ondernemersaftrek_en_investeringsaftrek">2021</a>, <a href="https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2022/ondernemersaftrek_en_investeringsaftrek">2022</a>, <a href="https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2023/ondernemersaftrek_en_investeringsaftrek">2023</a> and <a href="https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/zakelijk/winst/inkomstenbelasting/verandering_inkomstenbelasting_vorige_jaren/veranderingen-inkomstenbelasting-2024/mkb-winstvrijstelling-2024">2024</a>. The official pages for <a href="https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/zakelijk/winst/inkomstenbelasting/verandering_inkomstenbelasting_vorige_jaren/veranderingen-inkomstenbelasting-2025/mkb-winstvrijstelling-2025">2025</a>, <a href="https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/zakelijk/winst/inkomstenbelasting/veranderingen-inkomstenbelasting-2026/mkb-winstvrijstelling-2026">2026</a> and <a href="https://www.belastingdienst.nl/wps/wcm/connect/fisin/fisin2027/ondernemersaftrek_en_investeringsaftrek">2027</a> provide the later rates. We treat the 2027 percentage as provisional.</p>
 
 <p>It is tempting to multiply your turnover by the percentage. That is wrong twice: costs come off first, and the percentage is based on the relevant profit rather than sales. A freelancer with high subcontractor costs and a freelancer with almost no costs can invoice the same total yet have very different taxable profit.</p>
 

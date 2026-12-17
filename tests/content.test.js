@@ -321,6 +321,35 @@ test('CTR meta targets (AC-1)', () => {
   assert.ok(calculator.description.length <= 160, `NL calculator description is ${calculator.description.length} characters`);
 });
 
+test('mkb percentage table (AC-2)', () => {
+  const expectedHeading = { nl: 'percentage per jaar', en: 'percentage per year' };
+
+  for (const lang of LANGUAGES) {
+    const fragment = fragments(lang).find(({ file }) => file.endsWith('mkb-winstvrijstelling.html'));
+    const { meta, body } = parseFragment(fragment);
+    const headingAndTable = new RegExp(`<h2[^>]*>[^<]*${expectedHeading[lang]}[^<]*<\\/h2>[\\s\\S]*?<table[^>]*>([\\s\\S]*?)<\\/table>`, 'i').exec(body);
+    assert.ok(headingAndTable, `${lang}: percentage-per-year heading is followed by a table`);
+
+    const table = headingAndTable[1];
+    for (const year of [2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026, 2027]) {
+      assert.match(table, new RegExp(`<tr[^>]*>\\s*<t[dh][^>]*>\\s*${year}\\s*<\\/t[dh]>`, 'i'),
+        `${lang}: table has a row starting with ${year}`);
+    }
+    for (const year of [2025, 2026, 2027]) {
+      assert.match(table, new RegExp(`{{cfg year=${year} key=mkbRate}}`), `${lang}: ${year} uses the engine rate`);
+    }
+    assert.ok(hrefs(body).some(href => {
+      try {
+        const hostname = new URL(href).hostname;
+        return SITE.officialDomains.some(domain => hostname === domain || hostname.endsWith(`.${domain}`));
+      } catch {
+        return false;
+      }
+    }), `${lang}: has an official source link`);
+    assert.equal(meta.lastChecked, '2026-12-17', `${lang}: last checked date`);
+  }
+});
+
 test('2027 guides disclose every provisional input and use distinct language outlines', () => {
   const nl = fs.readFileSync(path.join(CONTENT, 'nl', 'zzp-2027.html'), 'utf8');
   const en = fs.readFileSync(path.join(CONTENT, 'en', 'zzp-2027.html'), 'utf8');
