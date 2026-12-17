@@ -55,11 +55,11 @@ const RESERVED_SLUGS = new Set(['guides', 'gidsen', 'js']);
 const RESERVED_PAIR_IDS = new Set(['calculator', 'guides']); // pages that the build makes itself
 // Order of the guides index. A guide that is missing here is listed too, just before business-bank.
 const GUIDE_ORDER = [
-  'net-income', 'zelfstandigenaftrek', 'startersaftrek', 'mkb-winstvrijstelling', 'zvw', 'hourly-rate',
-  'voorlopige-aanslag', 'btw-kor', 'aov-pension', 'start-zzp-kvk', 'wet-dba', 'business-bank'
+  'zzp-meaning', 'net-income', 'net-income-tables', 'zzp-alongside-job', 'zelfstandigenaftrek', 'startersaftrek', 'mkb-winstvrijstelling', 'zvw', 'hourly-rate',
+  'voorlopige-aanslag', 'btw-kor', 'aov-pension', 'zzp-after-aow', 'start-zzp-kvk', 'wet-dba', 'business-bank'
 ];
 // Guides linked below the calculator.
-const KEY_GUIDES = ['net-income', 'zelfstandigenaftrek', 'hourly-rate', 'voorlopige-aanslag', 'business-bank'];
+const KEY_GUIDES = ['net-income', 'zelfstandigenaftrek', 'hourly-rate', 'voorlopige-aanslag', 'business-bank', 'net-income-tables'];
 const UI = {
   en: {
     lastChecked: 'Last checked', related: 'Related guides', faq: 'Frequently asked questions',
@@ -69,7 +69,7 @@ const UI = {
     ogImageAlt: 'Dutch ZZP Tax Calculator for 2025, 2026 and 2027 on zzphelder.nl',
     guides: 'Guides', allGuides: 'All guides', guidesTitle: 'ZZP tax guides for freelancers in the Netherlands',
     guidesDescription: 'Guides for Dutch ZZP freelancers: net income, deductions, Zvw, VAT, hourly rate, provisional assessment, KVK registration, Wet DBA and bank accounts.',
-    guidesIntro: 'These guides explain tax and admin for freelancers (ZZP) in the Netherlands, from deductions and VAT to KVK registration and bank accounts. Start with your net income, then pick the topic you need.',
+    guidesIntro: "New to ZZP? Start with what a ZZP'er is, then choose the guide that matches your question.",
     name: 'Name', feeFrom: 'Monthly fee from', freePlan: 'Free plan', englishApp: 'English app', bestFor: 'Best for',
     noPaidLinks: 'There are no paid links on this site at the moment. When there are, they are labelled and listed here.',
     paidLinks: what => `This site has paid links to the providers below. We can earn a ${what} if you open an account through one of them.`,
@@ -87,7 +87,7 @@ const UI = {
     ogImageAlt: 'ZZP Belastingcalculator voor 2025, 2026 en 2027 op zzphelder.nl',
     guides: 'Gidsen', allGuides: 'Alle gidsen', guidesTitle: "Gidsen over belasting voor zzp'ers",
     guidesDescription: "Gidsen voor zzp'ers: netto inkomen, aftrekposten, Zvw, btw, uurtarief, voorlopige aanslag, inschrijven bij KVK, Wet DBA en zakelijke rekeningen.",
-    guidesIntro: "Hier lees je wat je als zzp'er moet weten over belasting en administratie, van aftrekposten en btw tot je KVK-inschrijving en zakelijke rekening. Begin bij je netto inkomen en kies daarna het onderwerp dat je nodig hebt.",
+    guidesIntro: 'Nieuw als zzp’er? Begin met wat een zzp’er is en kies daarna de gids die bij je vraag past.',
     name: 'Naam', feeFrom: 'Maandkosten vanaf', freePlan: 'Gratis pakket', englishApp: 'Engelstalige app', bestFor: 'Het beste voor',
     noPaidLinks: 'Op dit moment staan er geen betaalde links op deze site. Zodra die er zijn, worden ze gemarkeerd en hier vermeld.',
     paidLinks: what => `Deze site heeft betaalde links naar de onderstaande aanbieders. Open je via zo'n link een rekening, dan kunnen we ${what} ontvangen.`,

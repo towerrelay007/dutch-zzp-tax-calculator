@@ -183,6 +183,46 @@ test('net income, hourly rate and KVK guides lead to the Wet DBA guide', () => {
   }
 });
 
+test('net income tables (AC-4)', () => {
+  const expected = new Set();
+  for (const rate of [40, 60, 80, 100]) {
+    for (const year of [2026, 2027]) {
+      expected.add(`${rate}:${year}:1400:1`);
+      expected.add(`${rate}:${year}:1000:0`);
+    }
+  }
+
+  for (const lang of LANGUAGES) {
+    const fragment = fragments(lang).map(parseFragment).find(({ meta }) => meta.pairId === 'net-income-tables');
+    assert.ok(fragment, `${lang}: net income tables guide exists`);
+    const { meta, body } = fragment;
+    const values = [...body.matchAll(/{{calc\s+([^}]*)}}/g)]
+      .map(match => Object.fromEntries(match[1].trim().split(/\s+/).map(part => part.split('='))))
+      .filter(args => args.field === 'netAnnual');
+    const actual = new Set(values.map(args => `${args.rate}:${args.year}:${args.hours}:${args.uc}`));
+    assert.deepEqual(actual, expected, `${lang}: net-income placeholders cover the required table cases`);
+    assert.equal(values.length, 16, `${lang}: exactly 16 net-income placeholders`);
+    for (const args of values) {
+      for (const [key, value] of Object.entries({ exp: '6000', aov: '0', pension: '0', sa: '0' })) {
+        assert.equal(args[key], value, `${lang}: ${key} is fixed for every table cell`);
+      }
+    }
+    assert.equal(/€\s*\d/.test(plainText(body)), false, `${lang}: no hand-typed euro result`);
+    assert.ok(meta.related.length >= 2, `${lang}: at least two related guides`);
+  }
+});
+
+test('new guide pairs have at least two related guides', () => {
+  for (const lang of LANGUAGES) {
+    const metas = fragments(lang).map(parseFragment).map(({ meta }) => meta);
+    for (const pairId of ['net-income-tables', 'zzp-alongside-job', 'zzp-meaning', 'zzp-after-aow']) {
+      const meta = metas.find(candidate => candidate.pairId === pairId);
+      assert.ok(meta, `${lang}: ${pairId} guide exists`);
+      assert.ok(meta.related.length >= 2, `${lang} ${pairId}: at least two related guides`);
+    }
+  }
+});
+
 test('search-demand titles and sections (AC-12)', async () => {
   const byPair = lang => Object.fromEntries(fragments(lang).map(parseFragment).map(({ meta, body }) => [meta.pairId, { meta, body }]));
   const en = byPair('en');
@@ -246,18 +286,43 @@ test('search-demand titles and sections (AC-12)', async () => {
       'startersaftrek': 'starter-deduction', 'changes-2027': 'zzp-changes-2027', 'mkb-winstvrijstelling': 'mkb-profit-exemption',
       zvw: 'zvw-contribution', 'hourly-rate': 'set-freelance-hourly-rate', 'voorlopige-aanslag': 'provisional-tax-assessment',
       'aov-pension': 'aov-and-pension', 'start-zzp-kvk': 'register-zzp-kvk', 'business-bank': 'business-bank-account',
-      'wet-dba': 'wet-dba-false-self-employment'
+      'wet-dba': 'wet-dba-false-self-employment', 'net-income-tables': 'net-income-per-hourly-rate', 'zzp-meaning': 'what-is-zzp',
+      'zzp-after-aow': 'zzp-after-state-pension-age', 'zzp-alongside-job': 'zzp-alongside-employment'
     },
     nl: {
       'net-income': 'hoeveel-belasting-zzp', 'btw-kor': 'btw-aangifte-en-kor', 'zelfstandigenaftrek': 'zelfstandigenaftrek',
       startersaftrek: 'startersaftrek', 'changes-2027': 'wat-verandert-er-in-2027', 'mkb-winstvrijstelling': 'mkb-winstvrijstelling',
       zvw: 'zvw-bijdrage', 'hourly-rate': 'uurtarief-bepalen', 'voorlopige-aanslag': 'voorlopige-aanslag-zzp',
       'aov-pension': 'aov-en-pensioen', 'start-zzp-kvk': 'eenmanszaak-inschrijven-kvk', 'business-bank': 'zakelijke-rekening-zzp',
-      'wet-dba': 'wet-dba-schijnzelfstandigheid'
+      'wet-dba': 'wet-dba-schijnzelfstandigheid', 'net-income-tables': 'netto-per-uurtarief-zzp', 'zzp-meaning': 'wat-is-een-zzper',
+      'zzp-after-aow': 'zzp-na-aow-leeftijd', 'zzp-alongside-job': 'zzp-naast-loondienst'
     }
   };
   for (const [lang, guides] of [['en', en], ['nl', nl]]) {
     for (const [pairId, slug] of Object.entries(expectedSlugs[lang])) assert.equal(guides[pairId].meta.slug, slug, `${lang} ${pairId}: slug`);
+  }
+});
+
+test('inline links to new guides (AC-5)', () => {
+  const expectedPaths = {
+    en: '/guides/zzp-after-state-pension-age/',
+    nl: '/gidsen/zzp-na-aow-leeftijd/'
+  };
+  for (const lang of LANGUAGES) {
+    const fragment = fragments(lang).map(parseFragment).find(({ meta }) => meta.pairId === 'aov-pension');
+    assert.ok(fragment, `${lang}: aov-pension guide exists`);
+    assert.ok(hrefs(fragment.body).some(href => href.endsWith(expectedPaths[lang])),
+      `${lang}: aov-pension body links to the AOW-age guide`);
+
+    const netIncome = fragments(lang).map(parseFragment).find(({ meta }) => meta.pairId === 'net-income');
+    assert.ok(netIncome, `${lang}: net-income guide exists`);
+    const expectedNetIncomePaths = lang === 'en'
+      ? ['/guides/net-income-per-hourly-rate/', '/guides/zzp-alongside-employment/']
+      : ['/gidsen/netto-per-uurtarief-zzp/', '/gidsen/zzp-naast-loondienst/'];
+    for (const path of expectedNetIncomePaths) {
+      assert.ok(hrefs(netIncome.body).some(href => href.endsWith(path)),
+        `${lang}: net-income body links to ${path}`);
+    }
   }
 });
 
@@ -291,6 +356,63 @@ test('2027 guides explain bill status and concrete changes without build termino
     const source = fs.readFileSync(path.join(CONTENT, lang, file), 'utf8');
     assert.match(source, /rijksoverheid\.nl\/themas\/belastingen-uitkeringen-en-toeslagen\/belastingplan/i,
       `${lang}: startersaftrek 2027 claim has official source`);
+  }
+});
+
+test('CTR meta targets (AC-1)', () => {
+  const byPair = lang => Object.fromEntries(fragments(lang).map(parseFragment).map(({ meta }) => [meta.pairId, meta]));
+  const targets = [
+    ['nl', 'business-bank', ['zakelijke rekening', 'vergelijken'], ['vergelijk']],
+    ['nl', 'zelfstandigenaftrek', ['zelfstandigenaftrek', '2026', '2027'], ['mkb-winstvrijstelling']],
+    ['nl', 'startersaftrek', ['startersaftrek', '2026', '2027'], ['startersaftrek']],
+    ['en', 'startersaftrek', ['startersaftrek', '2026', '2027'], ['startersaftrek']],
+    ['nl', 'mkb-winstvrijstelling', ['mkb-winstvrijstelling', '2026', 'percentage'], ['per jaar']],
+    ['en', 'mkb-winstvrijstelling', ['MKB', '2026', 'percentage'], ['per year']]
+  ];
+  const has = (text, phrase) => assert.match(text, new RegExp(escaped(phrase).replace(/'/g, "['’]"), 'i'));
+
+  for (const [lang, pairId, titleWords, descriptionWords] of targets) {
+    const meta = byPair(lang)[pairId];
+    for (const word of titleWords) has(meta.title, word);
+    for (const word of descriptionWords) has(meta.description, word);
+    assert.ok(meta.title.length <= 60, `${lang} ${pairId}: title is ${meta.title.length} characters`);
+    assert.ok(meta.description.length <= 160, `${lang} ${pairId}: description is ${meta.description.length} characters`);
+  }
+
+  const calculator = SITE.calculator.nl;
+  for (const word of ['inkomstenbelasting', 'berekenen']) has(calculator.title, word);
+  has(calculator.title, '2025–2027');
+  has(calculator.description, 'berekenen');
+  assert.ok(calculator.title.length <= 60, `NL calculator title is ${calculator.title.length} characters`);
+  assert.ok(calculator.description.length <= 160, `NL calculator description is ${calculator.description.length} characters`);
+});
+
+test('mkb percentage table (AC-2)', () => {
+  const expectedHeading = { nl: 'percentage per jaar', en: 'percentage per year' };
+
+  for (const lang of LANGUAGES) {
+    const fragment = fragments(lang).find(({ file }) => file.endsWith('mkb-winstvrijstelling.html'));
+    const { meta, body } = parseFragment(fragment);
+    const headingAndTable = new RegExp(`<h2[^>]*>[^<]*${expectedHeading[lang]}[^<]*<\\/h2>[\\s\\S]*?<table[^>]*>([\\s\\S]*?)<\\/table>`, 'i').exec(body);
+    assert.ok(headingAndTable, `${lang}: percentage-per-year heading is followed by a table`);
+
+    const table = headingAndTable[1];
+    for (const year of [2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026, 2027]) {
+      assert.match(table, new RegExp(`<tr[^>]*>\\s*<t[dh][^>]*>\\s*${year}\\s*<\\/t[dh]>`, 'i'),
+        `${lang}: table has a row starting with ${year}`);
+    }
+    for (const year of [2025, 2026, 2027]) {
+      assert.match(table, new RegExp(`{{cfg year=${year} key=mkbRate}}`), `${lang}: ${year} uses the engine rate`);
+    }
+    assert.ok(hrefs(body).some(href => {
+      try {
+        const hostname = new URL(href).hostname;
+        return SITE.officialDomains.some(domain => hostname === domain || hostname.endsWith(`.${domain}`));
+      } catch {
+        return false;
+      }
+    }), `${lang}: has an official source link`);
+    assert.equal(meta.lastChecked, '2026-12-17', `${lang}: last checked date`);
   }
 });
 
@@ -329,7 +451,7 @@ test('site is complete', async () => {
   const expectedGuides = [
     'net-income', 'zelfstandigenaftrek', 'mkb-winstvrijstelling', 'zvw',
     'startersaftrek', 'btw-kor', 'hourly-rate', 'voorlopige-aanslag',
-    'aov-pension', 'start-zzp-kvk', 'business-bank', 'wet-dba', 'changes-2027'
+    'aov-pension', 'zzp-after-aow', 'start-zzp-kvk', 'business-bank', 'wet-dba', 'changes-2027', 'net-income-tables', 'zzp-alongside-job', 'zzp-meaning'
   ].sort();
   const expectedPages = ['about', 'disclosure', 'privacy'];
 
@@ -363,8 +485,8 @@ test('site is complete', async () => {
       }
     }
     assert.deepEqual(sitemapLocs, expectedSitemapLocs.sort(),
-      'sitemap has the exact 26 guide, 6 page, 2 calculator and 2 index URLs');
-    assert.equal(sitemapLocs.length, 36);
+      'sitemap has the exact 34 guide, 6 page, 2 calculator and 2 index URLs');
+    assert.equal(sitemapLocs.length, 44);
   } finally {
     fs.rmSync(outDir, { recursive: true, force: true });
   }
