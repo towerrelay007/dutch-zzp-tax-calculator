@@ -4,7 +4,7 @@
  * labor credit (Arbeidskorting), entrepreneurial deductions (Zelfstandigenaftrek & Startersaftrek),
  * MKB-winstvrijstelling, tariefsaanpassing, and Zvw healthcare contribution.
  *
- * VERIFIED AGAINST OFFICIAL SOURCES on 2026-12-05 (values for people below AOW age).
+ * VERIFIED AGAINST OFFICIAL SOURCES on 2026-12-18 (values for people below AOW age).
  *
  * Key                         2025          2026          Source
  * b1Limit / r1                38441 35.82%  38883 35.75%  [BOX1]
@@ -21,27 +21,26 @@
  * arbeidskorting brackets     fixed (were 2024 values)    [AK25] [AK26]
  * tariefsaanpassingRate       12.02%        11.94%        [TA] [IB210]
  *
- * TAX YEAR 2027 (checked 2026-12-05). The Tweede Kamer passed the Belastingplan 2027 on
- * 2026-11-12; the Eerste Kamer has not voted yet (vote expected 2026-12-15). "provisional" keys are
- * listed in TAX_CONFIG[2027].provisionalKeys. Re-check them after the vote, after the
- * Bijstellingsregeling and after the Belastingdienst cijferbijlage 2027.
+ * TAX YEAR 2027 (checked 2026-12-18). The Eerste Kamer adopted the Belastingplan 2027 on
+ * 2026-12-15 and the Belastingdienst publishes the 2027 tables. Every 2027 figure is final, so
+ * TAX_CONFIG[2027].provisionalKeys is empty. The Staatsblad text and the Bijstellingsregeling 2027
+ * are not published yet. Re-check the 2027 figures after they appear.
  *
  * Key                         2027          Status       Source
- * b1Limit / r1                39337 35.84%  provisional  [BP27A] art. I A (8.19% tax) + 27.65% premiums [BP27MVT]
- * b2Limit / r2                80819 38.02%  provisional  [BP27A] art. I A
- * r3                          49.50%        provisional  [BP27A] art. I A
+ * b1Limit / r1                39337 35.84%  final        [BOX1] (8.19% tax + 27.65% premiums)
+ * b2Limit / r2                80819 38.02%  final        [BOX1]
+ * r3                          49.50%        final        [BOX1]
  * mkbRate                     12.7%         final        [BP27MVT] table 1 (unchanged)
  * zelfstandigenaftrek         900           final        [BP27MVT] table 1 (set by earlier law)
- * startersaftrek              10            provisional  [BP27A] art. I G
+ * startersaftrek              10            final        [BP27EK37022] (law as adopted, art. I G; Staatsblad pending)
  * zvwRate                     5.02%         final        [ZVW27]
  * zvwCap                      82543         final        [ZVW27]
- * maxAlgemeneHeffingskorting  3164          provisional  [BP27EK] ("met het Belastingplan")
- * ahkThreshold                30910         provisional  [BP27MVT] table 1 (follows minimum wage)
- * ahkRate                     6.340%        provisional  derived: 3164 / (80819 - 30910). The same
- *                                                        formula gives 6.337% (2025), 6.398% (2026)
- *                                                        and 6.638% in [BP27MVT] (pre-amendment)
- * arbeidskorting brackets     2026 table    provisional  2027 not published; 2026 value carried
- * tariefsaanpassingRate       11.48%        provisional  r3 - r2; [BP27EK] + [IB210] art. 2.10 lid 2
+ * maxAlgemeneHeffingskorting  3164          final        [AHK27]
+ * ahkThreshold                30910         final        [AHK27]
+ * ahkRate                     6.340%        final        [AHK27]
+ * arbeidskorting brackets     2027 table    final        [AK27]: 8.273% to 12438; 1029 + 30.297% to 26865;
+ *                                                        5400 + 1.869% to 47784; max 5791 - 6.510% to 136740
+ * tariefsaanpassingRate       11.48%        final        [TA] ("percentage van de tariefsaanpassing in 2027 is 11,48%")
  *
  * Rules confirmed:
  * (a) AOV premiums are NOT business costs. They are a personal deduction in Box 1
@@ -75,9 +74,12 @@
  * [AHK26] https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/prive/inkomstenbelasting/heffingskortingen_boxen_tarieven/heffingskortingen/algemene_heffingskorting/tabel-algemene-heffingskorting-2026
  * [AK25]  https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/prive/inkomstenbelasting/heffingskortingen_boxen_tarieven/heffingskortingen/arbeidskorting/tabel-arbeidskorting-2025
  * [AK26]  https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/prive/inkomstenbelasting/heffingskortingen_boxen_tarieven/heffingskortingen/arbeidskorting/tabel-arbeidskorting-2026
+ * [AHK27] https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/prive/inkomstenbelasting/heffingskortingen_boxen_tarieven/heffingskortingen/algemene_heffingskorting/tabel-algemene-heffingskorting-2027
+ * [AK27]  https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/prive/inkomstenbelasting/heffingskortingen_boxen_tarieven/heffingskortingen/arbeidskorting/tabel-arbeidskorting-2027
  * [AKBASE] https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/prive/inkomstenbelasting/heffingskortingen_boxen_tarieven/heffingskortingen/arbeidskorting/inkomen_uit_werk
  * [TA]    https://www.belastingdienst.nl/wps/wcm/connect/nl/aftrek-en-kortingen/content/afbouw-tarief-aftrekposten-bij-hoog-inkomen
  * [IB210] art. 2.10 Wet IB 2001: https://wetten.overheid.nl/BWBR0011353
+ * [BP27EK37022] Belastingplan 2027, adopted by the Eerste Kamer on 2026-12-15: https://www.eerstekamer.nl/wetsvoorstel/37022_belastingplan_2027
  * [BP27A]  Belastingplan 2027, amended bill, Kamerstuk I 2026/27, 37022, A (2026-11-12):
  *          https://www.eerstekamer.nl/behandeling/20261112/gewijzigd_voorstel_van_wet_2/document3/f=/vn2qnxn9tkum.pdf
  * [BP27MVT] Belastingplan 2027, explanatory memorandum (2026-09-15), IB parameter tables:
@@ -103,6 +105,21 @@ function calculateArbeidskorting2026(income) {
   return 0;
 }
 
+// https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/prive/inkomstenbelasting/heffingskortingen_boxen_tarieven/heffingskortingen/arbeidskorting/tabel-arbeidskorting-2027
+function calculateArbeidskorting2027(income) {
+  if (!(income > 0)) return 0;
+  if (income <= 12438) {
+    return income * 0.08273;
+  } else if (income <= 26865) {
+    return 1029 + 0.30297 * (income - 12438);
+  } else if (income <= 47784) {
+    return 5400 + 0.01869 * (income - 26865);
+  } else if (income <= 136740) {
+    return Math.max(0, 5791 - 0.06510 * (income - 47784));
+  }
+  return 0;
+}
+
 export const SUPPORTED_YEARS = [2025, 2026, 2027];
 
 /** 2026 until 2027-05-01 (local time), then 2027. Checked at run time, so no redeploy is needed. */
@@ -113,27 +130,23 @@ export function defaultTaxYear(now = new Date()) {
 export const TAX_CONFIG = {
   2027: {
     year: 2027,
-    b1Limit: 39337, // provisional: https://www.eerstekamer.nl/behandeling/20261112/gewijzigd_voorstel_van_wet_2/document3/f=/vn2qnxn9tkum.pdf
-    b2Limit: 80819, // provisional: https://www.eerstekamer.nl/behandeling/20261112/gewijzigd_voorstel_van_wet_2/document3/f=/vn2qnxn9tkum.pdf
-    r1: 0.3584, // provisional: 8.19% tax https://www.eerstekamer.nl/behandeling/20261112/gewijzigd_voorstel_van_wet_2/document3/f=/vn2qnxn9tkum.pdf + 27.65% premiums https://www.eerstekamer.nl/behandeling/20260915/memorie_van_toelichting_55/document3/f=/vn0zihug3yui.pdf
-    r2: 0.3802, // provisional: https://www.eerstekamer.nl/behandeling/20261112/gewijzigd_voorstel_van_wet_2/document3/f=/vn2qnxn9tkum.pdf
-    r3: 0.4950, // provisional: https://www.eerstekamer.nl/behandeling/20261112/gewijzigd_voorstel_van_wet_2/document3/f=/vn2qnxn9tkum.pdf
+    b1Limit: 39337, // final: https://www.belastingdienst.nl/wps/wcm/connect/nl/werk-en-inkomen/content/hoeveel-inkomstenbelasting-betalen
+    b2Limit: 80819, // final: https://www.belastingdienst.nl/wps/wcm/connect/nl/werk-en-inkomen/content/hoeveel-inkomstenbelasting-betalen
+    r1: 0.3584, // final: (8.19% tax + 27.65% premiums) https://www.belastingdienst.nl/wps/wcm/connect/nl/werk-en-inkomen/content/hoeveel-inkomstenbelasting-betalen
+    r2: 0.3802, // final: https://www.belastingdienst.nl/wps/wcm/connect/nl/werk-en-inkomen/content/hoeveel-inkomstenbelasting-betalen
+    r3: 0.4950, // final: https://www.belastingdienst.nl/wps/wcm/connect/nl/werk-en-inkomen/content/hoeveel-inkomstenbelasting-betalen
     mkbRate: 0.1270, // final: https://www.eerstekamer.nl/behandeling/20260915/memorie_van_toelichting_55/document3/f=/vn0zihug3yui.pdf
     zelfstandigenaftrek: 900, // final: https://www.eerstekamer.nl/behandeling/20260915/memorie_van_toelichting_55/document3/f=/vn0zihug3yui.pdf
-    startersaftrek: 10, // provisional: https://www.eerstekamer.nl/behandeling/20261112/gewijzigd_voorstel_van_wet_2/document3/f=/vn2qnxn9tkum.pdf
+    startersaftrek: 10, // final: https://www.eerstekamer.nl/wetsvoorstel/37022_belastingplan_2027
     zvwRate: 0.0502, // final: https://zoek.officielebekendmakingen.nl/stcrt-2026-39593.html
     zvwCap: 82543, // final: https://zoek.officielebekendmakingen.nl/stcrt-2026-39593.html
-    maxAlgemeneHeffingskorting: 3164, // provisional: https://www.eerstekamer.nl/behandeling/20261127/nota_naar_aanleiding_van_het_2/document3/f=/vn2zm68kk0zz.pdf
-    ahkThreshold: 30910, // provisional (follows the 2027 minimum wage): https://www.eerstekamer.nl/behandeling/20260915/memorie_van_toelichting_55/document3/f=/vn0zihug3yui.pdf
-    ahkRate: 0.0634, // provisional, derived: max / (b2Limit - ahkThreshold); the same formula gives 2025, 2026 and the original bill's 6.638% https://www.eerstekamer.nl/behandeling/20260915/memorie_van_toelichting_55/document3/f=/vn0zihug3yui.pdf
-    tariefsaanpassingRate: 0.1148, // provisional: r3 - r2, art. 2.10 Wet IB 2001 https://wetten.overheid.nl/BWBR0011353 and https://www.eerstekamer.nl/behandeling/20261127/nota_naar_aanleiding_van_het_2/document3/f=/vn2zm68kk0zz.pdf
-    // 2027 not published; 2026 value carried
-    // Original bill amounts were amended and no complete 2027 table exists yet: https://www.eerstekamer.nl/behandeling/20260915/memorie_van_toelichting_55/document3/f=/vn0zihug3yui.pdf
-    calculateArbeidskorting: calculateArbeidskorting2026,
-    provisionalKeys: [
-      'b1Limit', 'b2Limit', 'r1', 'r2', 'r3', 'startersaftrek', 'maxAlgemeneHeffingskorting',
-      'ahkThreshold', 'ahkRate', 'tariefsaanpassingRate', 'calculateArbeidskorting'
-    ]
+    maxAlgemeneHeffingskorting: 3164, // final: https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/prive/inkomstenbelasting/heffingskortingen_boxen_tarieven/heffingskortingen/algemene_heffingskorting/tabel-algemene-heffingskorting-2027
+    ahkThreshold: 30910, // final: https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/prive/inkomstenbelasting/heffingskortingen_boxen_tarieven/heffingskortingen/algemene_heffingskorting/tabel-algemene-heffingskorting-2027
+    ahkRate: 0.0634, // final: https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/prive/inkomstenbelasting/heffingskortingen_boxen_tarieven/heffingskortingen/algemene_heffingskorting/tabel-algemene-heffingskorting-2027
+    tariefsaanpassingRate: 0.1148, // final: https://www.belastingdienst.nl/wps/wcm/connect/nl/aftrek-en-kortingen/content/afbouw-tarief-aftrekposten-bij-hoog-inkomen
+    // final: https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/prive/inkomstenbelasting/heffingskortingen_boxen_tarieven/heffingskortingen/arbeidskorting/tabel-arbeidskorting-2027
+    calculateArbeidskorting: calculateArbeidskorting2027,
+    provisionalKeys: []
   },
   2026: {
     year: 2026,

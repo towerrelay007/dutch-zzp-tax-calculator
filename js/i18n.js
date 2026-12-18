@@ -59,7 +59,7 @@ export const TRANSLATIONS = {
     startersaftrekTitle: "Startersaftrek",
     startersaftrekSub: "Extra €2,123 deduction (first 3 yrs)",
     startersaftrekSub2027: "Extra €10 deduction (first 3 yrs)",
-    provisionalNote: "Provisional 2027 figures: the 2027 tax plan is not final yet, so amounts can still change. The 2027 arbeidskorting still uses the 2026 table, because the 2027 table is not published yet.",
+    provisionalNote: "Provisional figures: the tax plan for this year is not final yet, so some amounts can still change.",
 
     // Hero Take-Home Banner
     takeHomeHeader: "Estimated Net Take-Home",
@@ -123,7 +123,7 @@ export const TRANSLATIONS = {
     tipTaxableIncome: "Box 1 taxable income (Fiscale winst minus AOV premiums and lijfrente deposits).",
 
     // Footer
-    footerDisclaimer: "Disclaimer: This calculator gives estimates. The 2025 and 2026 figures follow the published Belastingdienst rules. The 2027 figures come from the Belastingplan 2027 bill and the Staatscourant, and some can still change. Consult a registered Dutch tax adviser (belastingadviseur) for individual filings."
+    footerDisclaimer: "Disclaimer: This calculator gives estimates. The 2025 and 2026 figures follow the published Belastingdienst rules. The 2027 figures follow the Belastingplan 2027, adopted on 15 December 2026, and the Belastingdienst 2027 tables. Consult a registered Dutch tax adviser (belastingadviseur) for individual filings."
   },
 
   nl: {
@@ -181,7 +181,7 @@ export const TRANSLATIONS = {
     startersaftrekTitle: "Startersaftrek",
     startersaftrekSub: "Extra €2.123 aftrek (eerste 3 jaar)",
     startersaftrekSub2027: "Extra €10 aftrek (eerste 3 jaar)",
-    provisionalNote: "Voorlopige cijfers voor 2027: het Belastingplan 2027 is nog niet definitief, dus bedragen kunnen nog veranderen. De arbeidskorting voor 2027 gebruikt nog de tabel van 2026, omdat de tabel voor 2027 nog niet is gepubliceerd.",
+    provisionalNote: "Voorlopige cijfers: het belastingplan voor dit jaar is nog niet definitief, dus sommige bedragen kunnen nog veranderen.",
 
     // Hero Take-Home Banner
     takeHomeHeader: "Geschat Netto Inkomen",
@@ -245,7 +245,7 @@ export const TRANSLATIONS = {
     tipTaxableIncome: "Belastbaar inkomen uit werk en woning (Fiscale winst minus AOV-premies en lijfrente-inleg).",
 
     // Footer
-    footerDisclaimer: "Disclaimer: Deze calculator geeft schattingen. De cijfers voor 2025 en 2026 volgen de gepubliceerde regels van de Belastingdienst. De cijfers voor 2027 komen uit het wetsvoorstel Belastingplan 2027 en de Staatscourant, en sommige kunnen nog veranderen. Raadpleeg een geregistreerd belastingadviseur voor definitieve aangiften."
+    footerDisclaimer: "Disclaimer: Deze calculator geeft schattingen. De cijfers voor 2025 en 2026 volgen de gepubliceerde regels van de Belastingdienst. De cijfers voor 2027 volgen het Belastingplan 2027, aangenomen op 15 december 2026, en de tabellen 2027 van de Belastingdienst. Raadpleeg een geregistreerd belastingadviseur voor definitieve aangiften."
   }
 };
 

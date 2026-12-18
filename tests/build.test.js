@@ -268,8 +268,39 @@ test('root redirect keeps hash and prefers hash lang', async () => {
   assert.match(html, /<link rel="alternate" hreflang="x-default" href="[^"]+">/);
 });
 
-test('calc and cfg placeholders use the engine', async () => {
+// The old 2027 list, kept here so the marking mechanism stays tested while no real year is provisional.
+const OLD_PROVISIONAL_2027 = ['b1Limit', 'b2Limit', 'r1', 'r2', 'r3', 'startersaftrek', 'maxAlgemeneHeffingskorting',
+  'ahkThreshold', 'ahkRate', 'tariefsaanpassingRate', 'calculateArbeidskorting'];
+
+/** Runs fn with 2027 marked provisional on the real config; always restores the real list. */
+async function withProvisional2027(fn) {
+  const original = TAX_CONFIG[2027].provisionalKeys;
+  TAX_CONFIG[2027].provisionalKeys = [...OLD_PROVISIONAL_2027];
+  try {
+    return await fn();
+  } finally {
+    TAX_CONFIG[2027].provisionalKeys = original;
+  }
+}
+
+test('real 2027 config: calc and cfg placeholders carry no provisional suffix', async () => {
+  assert.deepEqual(TAX_CONFIG[2027].provisionalKeys, []);
   const { outDir } = await fixtureSite();
+  for (const [file, suffix] of [['en/guides/sample-guide/index.html', '(provisional)'], ['nl/gidsen/voorbeeld-gids/index.html', '(voorlopig)']]) {
+    const html = read(outDir, file);
+    assert.ok(!html.includes(suffix), `${file} must not contain ${suffix}`);
+  }
+  assert.match(textOf(read(outDir, 'en/guides/sample-guide/index.html'), /<span id="calc-net-2027">([^<]*)<\/span>/), /^€[\d.,]+$/);
+  const body = '<p id="net">{{calc year=2027 field=netAnnual}}</p><p id="sa">{{cfg year=2027 key=startersaftrek}}</p>';
+  const page = await buildBankPage(body);
+  const net = (html) => textOf(html, /<p id="net">([^<]*)<\/p>/);
+  assert.ok(!/\((provisional|voorlopig)\)/.test(net(page.en)), net(page.en));
+  assert.ok(!/\((provisional|voorlopig)\)/.test(net(page.nl)), net(page.nl));
+});
+
+test('calc and cfg placeholders use the engine', async () => {
+  const outDir = tmp('dist');
+  await withProvisional2027(() => build({ root: ROOT, contentDir: FIXTURES, partnersFile: PARTNERS, outDir, now: NOW }));
   const en = read(outDir, 'en/guides/sample-guide/index.html');
   const nl = read(outDir, 'nl/gidsen/voorbeeld-gids/index.html');
   const span = (html, id) => textOf(html, new RegExp(`<span id="${id}">([^<]*)</span>`));
@@ -281,16 +312,16 @@ test('calc and cfg placeholders use the engine', async () => {
   });
   assert.equal(span(en, 'calc-net'), euro(res(2026).netAnnual, 'en'));
   assert.equal(span(nl, 'calc-net'), euro(res(2026).netAnnual, 'nl'));
-  assert.ok(TAX_CONFIG[2027].provisionalKeys.length > 0, '2027 has provisional keys');
   assert.equal(span(en, 'calc-net-2027'), euro(res(2027).netAnnual, 'en') + ' (provisional)');
   assert.equal(span(en, 'cfg-za'), '€900');
-  assert.ok(TAX_CONFIG[2027].provisionalKeys.includes('startersaftrek'));
+  assert.ok(OLD_PROVISIONAL_2027.includes('startersaftrek'));
   assert.equal(span(en, 'cfg-sa'), '€10 (provisional)');
   assert.equal(span(nl, 'cfg-sa'), euro(10, 'nl') + ' (voorlopig)');
   assert.equal(span(en, 'cfg-r1'), '35.75%');
 });
 
 test('calc 2027: only fields that depend on a provisional key are marked', async () => {
+  // 2027 is final in the real config; mark it provisional for this test so the mechanism stays covered.
   const cases = [
     // [params, marked]
     ['field=grossRevenue', false],
@@ -335,7 +366,7 @@ test('calc 2027: only fields that depend on a provisional key are marked', async
   ];
   const body = cases.map(([params], i) => `<p id="c${i}">{{calc year=2027 ${params}}}</p>`).join('\n')
     + '\n<p id="old">{{calc year=2026 field=netAnnual}}</p>';
-  const page = await buildBankPage(body);
+  const page = await withProvisional2027(() => buildBankPage(body));
   for (const [lang, suffix] of [['en', ' (provisional)'], ['nl', ' (voorlopig)']]) {
     const text = id => textOf(page[lang], new RegExp(`<p id="${id}">([^<]*)</p>`));
     cases.forEach(([params, marked], i) => assert.equal(text(`c${i}`).endsWith(suffix), marked, `${lang} ${params}: ${text(`c${i}`)}`));

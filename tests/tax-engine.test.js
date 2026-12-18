@@ -328,7 +328,7 @@ test('2027 config has every 2026 key plus provisionalKeys', () => {
 test('2027 values match sources', () => {
   const c = TAX_CONFIG[2027];
   assert.equal(c.year, 2027);
-  // Belastingplan 2027 as passed by the Tweede Kamer (EK 37022 A). 35.84% = 8.19% tax + 27.65% premiums.
+  // Belastingplan 2027 as adopted by the Eerste Kamer on 2026-12-15 (EK 37022). 35.84% = 8.19% tax + 27.65% premiums.
   assert.equal(c.b1Limit, 39337);
   assert.equal(c.b2Limit, 80819);
   assert.equal(c.r1, 0.3584);
@@ -342,11 +342,22 @@ test('2027 values match sources', () => {
   assert.equal(c.zvwCap, 82543);
   assert.equal(c.maxAlgemeneHeffingskorting, 3164);
   assert.equal(c.ahkThreshold, 30910);
-  assert.equal(c.ahkRate, 0.0634); // derived: 3164 / (80819 - 30910)
+  assert.equal(c.ahkRate, 0.0634); // published in the AHK 2027 table (tabel-algemene-heffingskorting-2027)
   assert.equal(c.tariefsaanpassingRate, 0.1148);
-  // Arbeidskorting 2027 is not published: the 2026 table is carried.
-  for (const income of [0, 5000, 11965, 20000, 25845, 40000, 45592, 100000, 132920, 200000]) {
-    assert.equal(c.calculateArbeidskorting(income), TAX_CONFIG[2026].calculateArbeidskorting(income), `income ${income}`);
+  // Arbeidskorting 2027: tabel-arbeidskorting-2027 (Belastingdienst).
+  const ak = c.calculateArbeidskorting;
+  assert.equal(ak(0), 0);
+  assert.equal(ak(-100), 0);
+  const near = (got, want, msg) => assert.ok(Math.abs(got - want) < 1, `${msg}: got ${got}, want ${want}`);
+  near(ak(12438), 1029, 'at 12438');
+  near(ak(26865), 5400, 'at 26865');
+  near(ak(47784), 5791, 'at 47784');
+  near(ak(100000), 5791 - 0.0651 * 52216, 'at 100000');
+  assert.ok(ak(136740) >= 0 && ak(136740) <= 1, `at 136740: ${ak(136740)}`);
+  assert.equal(ak(136741), 0);
+  assert.equal(ak(200000), 0);
+  for (const e of [12438, 26865, 47784]) {
+    assert.ok(Math.abs(ak(e + 0.01) - ak(e)) < 1, `continuity at ${e}`);
   }
 });
 
@@ -358,13 +369,8 @@ test('AHK phase-out rate ends the credit where the top bracket starts, every yea
   }
 });
 
-test('2027 provisionalKeys lists exactly the values that are not final', () => {
-  const keys = TAX_CONFIG[2027].provisionalKeys;
-  for (const key of keys) assert.ok(key in TAX_CONFIG[2027], `${key} is not a 2027 config key`);
-  assert.deepEqual([...keys].sort(), [
-    'ahkRate', 'ahkThreshold', 'b1Limit', 'b2Limit', 'calculateArbeidskorting',
-    'maxAlgemeneHeffingskorting', 'r1', 'r2', 'r3', 'startersaftrek', 'tariefsaanpassingRate'
-  ]);
+test('2027 provisionalKeys is empty: every 2027 figure is final', () => {
+  assert.deepEqual(TAX_CONFIG[2027].provisionalKeys, []);
 });
 
 test('calculates a 2027 example with the 2027 values', () => {
@@ -381,9 +387,9 @@ test('calculates a 2027 example with the 2027 values', () => {
   assert.ok(Math.abs(res.box1BracketTax - 32684.69) < 0.01, `bracket ${res.box1BracketTax}`);
   assert.ok(Math.abs(res.tariefsaanpassing - 1549.16) < 0.01, `ta ${res.tariefsaanpassing}`);
   assert.equal(res.algemeneHeffingskorting, 0);
-  // arbeidskorting (carried 2026) at 100000: 5685 - 6.51% x 54408 = 2143.04
-  assert.ok(Math.abs(res.finalBox1Tax - 32090.81) < 0.01, `tax ${res.finalBox1Tax}`);
-  assert.ok(Math.abs(res.netAnnual - 63765.53) < 0.01, `net ${res.netAnnual}`);
+  // arbeidskorting 2027 at 100000: 5791 - 6.51% x 52216 = 2391.74
+  assert.ok(Math.abs(res.finalBox1Tax - 31842.11) < 0.01, `tax ${res.finalBox1Tax}`);
+  assert.ok(Math.abs(res.netAnnual - 64014.23) < 0.01, `net ${res.netAnnual}`);
 });
 
 test('defaultTaxYear boundary', () => {

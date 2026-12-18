@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { calculateZZPTax, SUPPORTED_YEARS } from '../js/tax-engine.js';
+import { calculateZZPTax, SUPPORTED_YEARS, TAX_CONFIG } from '../js/tax-engine.js';
 import { TRANSLATIONS } from '../js/i18n.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -131,8 +131,10 @@ test('calculator template has taxYear2027 button and provisionalNote', () => {
   assert.match(html, /id="provisionalNote"[^>]*data-i18n="provisionalNote"/);
   const order = ['taxYear2027', 'taxYear2026', 'taxYear2025'].map(id => html.indexOf(`id="${id}"`));
   assert.deepEqual(order, [...order].sort((a, b) => a - b), 'year buttons must be ordered 2027, 2026, 2025');
-  assert.match(TRANSLATIONS.en.provisionalNote, /provisional 2027 figures/i);
-  assert.match(TRANSLATIONS.nl.provisionalNote, /voorlopige cijfers.*2027/i);
+  // The note is year-neutral: it is right for any future year that has a provisional key.
+  assert.match(TRANSLATIONS.en.provisionalNote, /^Provisional figures: the tax plan for this year is not final yet/);
+  assert.match(TRANSLATIONS.nl.provisionalNote, /^Voorlopige cijfers: het belastingplan voor dit jaar is nog niet definitief/);
+  assert.ok(!/2027/.test(TRANSLATIONS.en.provisionalNote + TRANSLATIONS.nl.provisionalNote));
 });
 
 function fakeElement(attrs) {
@@ -213,12 +215,13 @@ test('app starts on the date-based default year; reset returns to it', async (t)
   assert.deepEqual(activeYears(before), [2026]);
 });
 
-test('hash year= accepts every supported year; provisional note shows only for 2027', async () => {
+test('hash year= accepts every supported year; provisional note is hidden for every year with the real config', async () => {
+  assert.deepEqual(TAX_CONFIG[2027].provisionalKeys, []);
   for (const year of SUPPORTED_YEARS) {
     const app = await bootApp(`#year=${year}`);
     assert.deepEqual(activeYears(app), [year]);
     assert.match(app.location.hash, new RegExp(`year=${year}`));
-    assert.equal(app.el('provisionalNote').classList.contains('hidden'), year !== 2027, `note for ${year}`);
+    assert.ok(app.el('provisionalNote').classList.contains('hidden'), `note for ${year}`);
   }
   const app = await bootApp('#year=2027&lang=nl');
   assert.equal(app.el('zaLabel').innerText, 'Geeft recht op €900 Zelfstandigenaftrek');
@@ -228,7 +231,28 @@ test('hash year= accepts every supported year; provisional note shows only for 2
   assert.ok(app.el('provisionalNote').classList.contains('hidden'));
   assert.equal(app.el('startersaftrekSub').innerText, 'Extra €2.123 aftrek (eerste 3 jaar)');
   app.el('taxYear2027').click();
-  assert.ok(!app.el('provisionalNote').classList.contains('hidden'));
+  assert.ok(app.el('provisionalNote').classList.contains('hidden'));
+});
+
+test('provisional note shows only for a year that has a provisional key (mutated config)', async () => {
+  // app.js imports the same tax-engine module instance, so this mutation is visible to it.
+  const original = TAX_CONFIG[2027].provisionalKeys;
+  TAX_CONFIG[2027].provisionalKeys = ['b1Limit', 'startersaftrek'];
+  try {
+    for (const year of SUPPORTED_YEARS) {
+      const app = await bootApp(`#year=${year}`);
+      assert.equal(app.el('provisionalNote').classList.contains('hidden'), year !== 2027, `note for ${year}`);
+    }
+    const app = await bootApp('#year=2026');
+    assert.ok(app.el('provisionalNote').classList.contains('hidden'));
+    app.el('taxYear2027').click();
+    assert.ok(!app.el('provisionalNote').classList.contains('hidden'));
+    app.el('taxYear2026').click();
+    assert.ok(app.el('provisionalNote').classList.contains('hidden'));
+  } finally {
+    TAX_CONFIG[2027].provisionalKeys = original;
+  }
+  assert.deepEqual(TAX_CONFIG[2027].provisionalKeys, []);
 });
 
 test('period breakdown card shows personal deductions (AOV + lijfrente)', async () => {
@@ -323,14 +347,11 @@ test('reset uses the default year at reset time, not at load time', async (t) =>
   assert.deepEqual(activeYears(app), [2027]);
 });
 
-test('footer disclaimer does not call 2027 figures Belastingdienst rules; provisional note names the arbeidskorting', () => {
+test('footer disclaimer says the 2027 figures follow the adopted Belastingplan 2027 and the 2027 tables', () => {
+  assert.match(TRANSLATIONS.en.footerDisclaimer, /The 2027 figures follow the Belastingplan 2027, adopted on 15 December 2026, and the Belastingdienst 2027 tables\./);
+  assert.match(TRANSLATIONS.nl.footerDisclaimer, /De cijfers voor 2027 volgen het Belastingplan 2027, aangenomen op 15 december 2026, en de tabellen 2027 van de Belastingdienst\./);
   for (const lang of ['en', 'nl']) {
-    const text = TRANSLATIONS[lang].footerDisclaimer;
-    assert.match(text, /Belastingplan 2027/);
-    assert.match(text, /Staatscourant/);
-    assert.ok(!/Belastingdienst[^.]*2027/.test(text), `${lang}: 2027 must not be tied to Belastingdienst rules`);
-    assert.match(TRANSLATIONS[lang].provisionalNote, /arbeidskorting/i);
-    assert.match(TRANSLATIONS[lang].provisionalNote, /2026/);
+    assert.ok(!/can still change|nog veranderen|wetsvoorstel/i.test(TRANSLATIONS[lang].footerDisclaimer), `${lang}: no provisional wording`);
   }
 });
 
