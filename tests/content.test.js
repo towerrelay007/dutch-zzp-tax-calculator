@@ -108,6 +108,20 @@ test('no hand-typed engine values catches a rate fixture', () => {
   assert.ok(handTypedEngineValue('The MKB rate is 12,7%.'), 'fixture must be rejected');
 });
 
+test('no guide calls 2027 provisional (final 2027 figures)', () => {
+  const outdatedStatus = /2027[^.]{0,80}(voorlopig|provisional|niet definitief|not final)|(voorlopig|provisional)[^.]{0,80}2027|not yet voted|has not voted|had not yet voted|awaits the Eerste Kamer|nog (niet )?(door|bij) de Eerste Kamer|Eerste Kamer[^.]{0,40}(nog|moet|still|has to)|tabel van 2026|2026 table|carried over from 2026|carries the 2026|remain provisional|zijn voorlopig/i;
+  const assessmentTerms = /voorlopige aanslagen?|provisional tax assessment|provisional assessment/gi;
+
+  for (const lang of LANGUAGES) {
+    for (const fragment of fragments(lang)) {
+      const { meta, body } = parseFragment(fragment);
+      const metaText = [meta.title, meta.description, meta.h1, JSON.stringify(meta.faq || [])].join(' ');
+      assert.doesNotMatch(metaText.replace(assessmentTerms, ''), outdatedStatus, `${fragment.file}: metadata calls 2027 provisional`);
+      assert.doesNotMatch(body.replace(assessmentTerms, ''), outdatedStatus, `${fragment.file}: body calls 2027 provisional`);
+    }
+  }
+});
+
 test('official URL query-string check rejects a fixture', () => {
   const officialDomain = SITE.officialDomains[0];
   assert.throws(
@@ -335,9 +349,9 @@ test('2027 guides explain bill status and concrete changes without build termino
     assert.match(source, /rijksoverheid\.nl\/themas\/belastingen-uitkeringen-en-toeslagen\/belastingplan/i,
       `${lang}: links the official Belastingplan status`);
     assert.match(source, lang === 'nl'
-      ? /Eerste Kamer.*nog.*goedkeuren/i
-      : /Eerste Kamer.*not yet voted/i,
-    `${lang}: states the bill's current status`);
+      ? /Belastingplan 2027.*aangenomen op 15 december 2026/i
+      : /Eerste Kamer.*adopted.*Belastingplan 2027.*15 December 2026/i,
+    `${lang}: states the adopted bill status`);
     for (const key of ['zelfstandigenaftrek', 'startersaftrek', 'mkbRate', 'b1Limit', 'b2Limit', 'r1', 'r2', 'r3', 'zvwRate', 'zvwCap']) {
       assert.match(source, new RegExp(`{{cfg year=2026 key=${key}}}`), `${lang}: 2026 ${key}`);
       assert.match(source, new RegExp(`{{cfg year=2027 key=${key}}}`), `${lang}: 2027 ${key}`);
@@ -412,11 +426,11 @@ test('mkb percentage table (AC-2)', () => {
         return false;
       }
     }), `${lang}: has an official source link`);
-    assert.equal(meta.lastChecked, '2026-12-17', `${lang}: last checked date`);
+    assert.equal(meta.lastChecked, '2026-12-18', `${lang}: last checked date`);
   }
 });
 
-test('2027 guides disclose every provisional input and use distinct language outlines', () => {
+test('2027 guides state the adopted status and use distinct language outlines', () => {
   const nl = fs.readFileSync(path.join(CONTENT, 'nl', 'zzp-2027.html'), 'utf8');
   const en = fs.readFileSync(path.join(CONTENT, 'en', 'zzp-2027.html'), 'utf8');
   const nlMeta = parseFragment({ source: nl, file: 'nl/zzp-2027.html' }).meta;
@@ -428,11 +442,11 @@ test('2027 guides disclose every provisional input and use distinct language out
   for (const term of ['general tax credit', 'employment tax credit', 'tariefsaanpassing']) {
     assert.match(en, new RegExp(term, 'i'), `EN guide names ${term}`);
   }
-  assert.match(nl, /op 6 december 2026.*Eerste Kamer.*nog.*goedkeuren/i);
-  assert.match(en, /as of 6 December 2026.*Eerste Kamer.*not yet voted/i);
+  assert.match(nl, /Belastingplan 2027.*aangenomen op 15 december 2026/i);
+  assert.match(en, /Eerste Kamer.*adopted.*Belastingplan 2027.*15 December 2026/i);
   assert.match(enMeta.faq[0].a, /general tax credit.*employment tax credit.*tariefsaanpassing/i);
 
-  const sections = ['What remains provisional for 2027?', 'Worked case:', 'Check the qualifying conditions', 'Limits of this comparison'];
+  const sections = ['What is final for 2027?', 'Worked case:', 'Check the qualifying conditions', 'Limits of this comparison'];
   let previous = -1;
   for (const section of sections) {
     const current = en.indexOf(section);
