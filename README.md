@@ -10,7 +10,7 @@ A clean, responsive net income and Dutch tax calculator for Dutch sole proprieto
 
 - **Bilingual Interface (English 🇬🇧 & Dutch 🇳🇱):** Seamless one-click switching between English and official Dutch fiscal terminology, with language preferences saved to `localStorage` and URL hash.
 - **Period View:** Switch between **Year**, **Quarter**, **Month**, **Week**, **Day**, and **Hour** breakdowns for instant financial clarity.
-- **Tax Years 2025, 2026 & 2027:** Toggle between the tax years. The default is 2026 until 1 May 2027, then 2027. The 2027 figures are final: the Eerste Kamer adopted the Belastingplan 2027 on 15 December 2026. The calculator still has a note for a year with a provisional figure.
+- **Tax Years 2025, 2026 & 2027:** Toggle between the tax years. The default is 2026 until 1 May 2027, then 2027. The 2027 figures are final: the Eerste Kamer adopted the Belastingplan 2027 on 15 December 2026.
 - **Dual Input Modes:** Calculate based on **Hourly Rate + Billable Hours** or direct **Annual Turnover**.
 - **Accurate Dutch Tax Model:**
   - **Zelfstandigenaftrek:** €900 (2027) / €1,200 (2026) / €2,470 (2025) under the urencriterium (≥ 1,225 hours).

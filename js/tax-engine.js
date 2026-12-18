@@ -4,7 +4,7 @@
  * labor credit (Arbeidskorting), entrepreneurial deductions (Zelfstandigenaftrek & Startersaftrek),
  * MKB-winstvrijstelling, tariefsaanpassing, and Zvw healthcare contribution.
  *
- * VERIFIED AGAINST OFFICIAL SOURCES on 2026-12-18 (values for people below AOW age).
+ * VERIFIED AGAINST OFFICIAL SOURCES on 2026-12-05 (values for people below AOW age).
  *
  * Key                         2025          2026          Source
  * b1Limit / r1                38441 35.82%  38883 35.75%  [BOX1]
@@ -80,12 +80,8 @@
  * [TA]    https://www.belastingdienst.nl/wps/wcm/connect/nl/aftrek-en-kortingen/content/afbouw-tarief-aftrekposten-bij-hoog-inkomen
  * [IB210] art. 2.10 Wet IB 2001: https://wetten.overheid.nl/BWBR0011353
  * [BP27EK37022] Belastingplan 2027, adopted by the Eerste Kamer on 2026-12-15: https://www.eerstekamer.nl/wetsvoorstel/37022_belastingplan_2027
- * [BP27A]  Belastingplan 2027, amended bill, Kamerstuk I 2026/27, 37022, A (2026-11-12):
- *          https://www.eerstekamer.nl/behandeling/20261112/gewijzigd_voorstel_van_wet_2/document3/f=/vn2qnxn9tkum.pdf
  * [BP27MVT] Belastingplan 2027, explanatory memorandum (2026-09-15), IB parameter tables:
  *          https://www.eerstekamer.nl/behandeling/20260915/memorie_van_toelichting_55/document3/f=/vn0zihug3yui.pdf
- * [BP27EK] Kamerstuk I 2026/27, 37022, E, nota n.a.v. het verslag (2026-11-27):
- *          https://www.eerstekamer.nl/behandeling/20261127/nota_naar_aanleiding_van_het_2/document3/f=/vn2zm68kk0zz.pdf
  * [ZVW27]  Staatscourant 2026, 39593 (2026-11-13): https://zoek.officielebekendmakingen.nl/stcrt-2026-39593.html
  * [AOV]   https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/zakelijk/winst/inkomstenbelasting/inkomstenbelasting_voor_ondernemers/arbeidsongeschiktheidsverzekering-voor-ondernemers
  */
