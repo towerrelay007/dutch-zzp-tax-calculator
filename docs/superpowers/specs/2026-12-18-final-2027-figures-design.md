@@ -25,6 +25,7 @@ The Eerste Kamer adopted the Belastingplan 2027 on 2026-12-15. Belastingdienst.n
 | zelfstandigenaftrek / mkbRate | 900 / 12.7% | final (unchanged) | already marked final in the engine |
 | zvwRate / zvwCap | 5.02% / 82543 | final (unchanged) | Staatscourant 2026, 39593 |
 | arbeidskorting | new table, below | final | tabel-arbeidskorting-2027 |
+| AOW-age first band (guide text only, not an engine key) | 17.94% to €39,337 (born from 1-1-1946); 17.94% to €41,763 (born before 1946) | published | Belastingdienst box 1 page |
 
 Arbeidskorting 2027 (arbeidsinkomen = ai), from https://www.belastingdienst.nl/wps/wcm/connect/bldcontentnl/belastingdienst/prive/inkomstenbelasting/heffingskortingen_boxen_tarieven/heffingskortingen/arbeidskorting/tabel-arbeidskorting-2027 :
 
@@ -68,6 +69,10 @@ One sensible way, approved by the user: update the data in `js/tax-engine.js` an
 - Tests: the 2027 engine tests assert the new table (bracket edges, max 5791 at 47784, 0 from 136741) and `provisionalKeys` is empty. The build tests that prove the "(provisional)/(voorlopig)" marking keep working by marking a key provisional in the test itself (a fixture or a temporary change to the config inside the test), not through the real 2027 config. The app test checks that the provisional note is hidden for 2027 and still shows when a year has a provisional key.
 - `js/i18n.js`: `provisionalNote` becomes year-neutral (no "2027", no arbeidskorting sentence), so it is right when a future year uses it. `footerDisclaimer` says the 2027 figures follow the Belastingplan 2027 as adopted on 15 December 2026 and the Belastingdienst 2027 tables. Builder's call on exact wording; the app test on these strings changes to match.
 - `README.md`: 2027 column and notes say final, checked 2026-12-18; remove the "provisional" footnote, or say no 2027 figure is provisional.
+- `site.json` (calculator meta description "provisional 2027") and the fallback text of `#provisionalNote` in `templates/calculator.html`: same treatment as the UI strings (year-neutral note; description without "provisional").
+- `tests/content.test.js`: the tests that require the old status text ("Eerste Kamer … not yet voted / nog … goedkeuren", the heading "What remains provisional for 2027?", "disclose every provisional input", mkb `lastChecked` 2026-12-17) change to require the new status: the plan was adopted on 15 December 2026, and the zzp-2027 guides still name algemene heffingskorting, arbeidskorting and tariefsaanpassing. Section-order checks follow the new headings.
+- About pages (`en/about`, `nl/over`): the section on provisional 2027 values becomes year-neutral: when a year's tax plan is not final, the site marks those amounts "voorlopig/provisional"; for 2027 all figures are final since 15 December 2026.
+- AOW-age guides: keep 17.94% (now published for 2027, see Facts) and drop "provisional".
 - Content (`content/en`, `content/nl`, Codex writes it, human-friendly, not AI-sounding): every sentence that says 2027 is provisional, not final, or awaits the Eerste Kamer is rewritten to say the plan was adopted on 15 December 2026. `nl/zzp-2027` and `en/zzp-2027` drop the "2026 arbeidskorting table carried" text. No new hand-typed engine values. `lastChecked` becomes `2026-12-18` on every guide whose text changes in this branch.
 
 ## Left to the builder
@@ -76,14 +81,22 @@ Exact wording of the rewritten sentences and UI strings; how the build test mark
 
 ## PM check
 
-(filled in after the spec check)
+- PM-1 MISSING: content tests require the old status text — Ruling: fix — Task 2 rewrites those assertions.
+- PM-2 MISSING: site.json says "provisional 2027" — Ruling: fix — added to Design and Task 1.
+- PM-3 MISSING: template fallback note says "Provisional 2027" — Ruling: fix — added to Design and Task 1.
+- PM-4 MISSING: AC-4/AC-5 greps miss real phrasings — Ruling: fix — broader patterns, plus the reviewer reads every hit of a wide grep.
+- PM-5 GUESS: AOW-age 17.94% status — Ruling: fix — checked 2026-12-18 on the Belastingdienst box 1 page; added to Facts.
+- PM-6 GUESS: about-page section — Ruling: fix — make it year-neutral plus one line that 2027 is final.
+- PM-7 MISSING: no deploy criterion — Ruling: fix — AC-8 added.
+Rounds: 1 (agy-reviewer invalid run, then claude-reviewer)
 
 ## Done when
 
 - AC-1: `TAX_CONFIG[2027].calculateArbeidskorting` matches the 2027 table: 0 → 0, 12438 → 1029 (±1), 26865 → 5400 (±1), 47784 → 5791 (±1), 136741 → 0. Check: `npm test` (tax-engine 2027 test)
 - AC-2: `TAX_CONFIG[2027].provisionalKeys` is `[]`, and every other 2027 value is unchanged. Check: `npm test`
 - AC-3: the build still marks a value "(provisional)/(voorlopig)" when its key is provisional. Check: `npm test` (build marking test)
-- AC-4: the built site has no "(voorlopig)" or "(provisional)" after a 2027 figure, and no guide says the Eerste Kamer still has to vote. Check: `node build.js && ! grep -rliE "\(voorlopig\)|\(provisional\)|Eerste Kamer (moet|has to|still|nog)" dist`
-- AC-5: no content or UI text calls 2027 figures provisional, not final, or carried from 2026. Check: `! grep -rniE "2027[^.]{0,80}(voorlopig|provisional|niet definitief|not final)|(voorlopig|provisional)[^.]{0,40}2027" content js/i18n.js README.md` (hits about the "voorlopige aanslag" as a tax term are allowed; the reviewer judges each hit)
+- AC-4: the built site has no "(voorlopig)" or "(provisional)" suffix and no sentence saying the Eerste Kamer has not voted or must still approve. Check: `node build.js && ! grep -rliE "\(voorlopig\)|\(provisional\)|not yet voted|has not voted|had not yet voted|awaits the Eerste Kamer|nog (niet )?(door|bij) de Eerste Kamer|Eerste Kamer[^.]{0,40}(nog|moet|still|has to)|provisional 2027|voorlopige cijfers voor 2027|2026 table|tabel van 2026" dist`
+- AC-5: no content or UI text calls 2027 figures provisional, not final, or carried from 2026. Check: the Task 2 content test passes, and the reviewer reads every hit of `grep -rniE "voorlopig|provisional|niet definitief|not final|Eerste Kamer|carried|overgenomen" content js/i18n.js README.md site.json templates` and confirms each is about the "voorlopige aanslag" tax term, the year-neutral mechanism, or the adoption on 15 December 2026
 - AC-6: every guide whose text changed has `lastChecked` 2026-12-18. Check: reviewer on `git diff main --stat`
+- AC-8: after the merge to main, the "Build and deploy site" workflow run for that commit succeeds. Check: `gh run list --branch main --limit 1`
 - AC-7: the live calculator for 2027 shows no provisional note and a higher net income than before for a typical profit. Check: owner
