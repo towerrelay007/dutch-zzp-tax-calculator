@@ -193,7 +193,7 @@ async function bootApp(hash = '', { pageLang, storedLang = null } = {}) {
   }
   await import(`../js/app.js?boot=${++bootCount}`);
   handlers.DOMContentLoaded();
-  return { el: id => byId.get(id), location };
+  return { el: id => byId.get(id), location, handlers };
 }
 
 const euro = n => new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(n);
@@ -345,6 +345,15 @@ test('reset uses the default year at reset time, not at load time', async (t) =>
   t.mock.timers.setTime(new Date(2027, 4, 2).getTime());
   app.el('btnReset').click();
   assert.deepEqual(activeYears(app), [2027]);
+});
+
+test('editing the URL hash updates the calculator without a reload', async () => {
+  const app = await bootApp('#year=2026&rate=135&hours=1500', { pageLang: 'en' });
+  assert.deepEqual(activeYears(app), [2026]);
+  app.location.hash = '#year=2027&rate=135&hours=1500';
+  app.handlers.hashchange();
+  assert.deepEqual(activeYears(app), [2027]);
+  assert.match(app.location.hash, /year=2027/);
 });
 
 test('footer disclaimer says the 2027 figures follow the adopted Belastingplan 2027 and the 2027 tables', () => {

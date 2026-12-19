@@ -539,3 +539,9 @@ window.addEventListener('DOMContentLoaded', () => {
   initListeners();
   setLanguage(state.lang);
 });
+
+// A hash edited in the address bar (or a same-page link) applies without a reload.
+window.addEventListener('hashchange', () => {
+  parseHash();
+  setLanguage(state.lang);
+});
