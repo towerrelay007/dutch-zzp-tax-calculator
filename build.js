@@ -766,6 +766,8 @@ export async function build({ root = process.cwd(), contentDir = 'content', outD
     ];
   }
 
+  const brandName = lang => site.brandName || site.siteName?.[lang] || '';
+
   function seoHead(page) {
     const url = absolute(page.path);
     const alt = lang => absolute(pageFor(page.pairId, lang).path);
@@ -775,7 +777,7 @@ export async function build({ root = process.cwd(), contentDir = 'content', outD
       ...LANGS.map(lang => `    <link rel="alternate" hreflang="${lang}" href="${escapeHtml(alt(lang))}">`),
       `    <link rel="alternate" hreflang="x-default" href="${escapeHtml(alt('en'))}">`,
       `    <meta property="og:type" content="${page.kind === 'guide' ? 'article' : 'website'}">`,
-      `    <meta property="og:site_name" content="${escapeHtml(site.siteName?.[page.lang] || '')}">`,
+      `    <meta property="og:site_name" content="${escapeHtml(brandName(page.lang))}">`,
       `    <meta property="og:title" content="${escapeHtml(title)}">`,
       `    <meta property="og:description" content="${escapeHtml(description)}">`,
       `    <meta property="og:url" content="${escapeHtml(url)}">`,
@@ -788,6 +790,9 @@ export async function build({ root = process.cwd(), contentDir = 'content', outD
     const calcUrl = absolute(pageFor('calculator', page.lang).path);
     if (page.kind === 'calculator') {
       lines.push(jsonLd({
+        '@type': 'WebSite', name: brandName(page.lang), alternateName: ['zzphelder.nl', site.siteName?.[page.lang]], url, inLanguage: page.lang
+      }));
+      lines.push(jsonLd({
         '@type': 'WebApplication', name: site.siteName?.[page.lang], url, description, inLanguage: page.lang,
         applicationCategory: 'FinanceApplication', operatingSystem: 'Any', browserRequirements: 'Requires JavaScript',
         isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' }
@@ -795,7 +800,7 @@ export async function build({ root = process.cwd(), contentDir = 'content', outD
     } else if (page.kind === 'guide') {
       lines.push(jsonLd({
         '@type': 'Article', headline: page.meta.h1, description, inLanguage: page.lang, url, mainEntityOfPage: url,
-        dateModified: page.meta.lastChecked, isPartOf: { '@type': 'WebSite', name: site.siteName?.[page.lang], url: calcUrl }
+        dateModified: page.meta.lastChecked, isPartOf: { '@type': 'WebSite', name: brandName(page.lang), url: calcUrl }
       }));
       lines.push(breadcrumbLd(page, page.meta.h1));
     } else if (page.kind === 'index') {
@@ -969,6 +974,7 @@ export async function build({ root = process.cwd(), contentDir = 'content', outD
   files.set('index.html', renderPlaceholders(fill(redirectTpl, {
     TITLE: escapeText(`${site.siteName?.en} · ${site.siteName?.nl}`),
     HEAD: [
+      jsonLd({ '@type': 'WebSite', name: brandName('en'), alternateName: ['zzphelder.nl', site.siteName?.en], url: absolute('/') }),
       ...LANGS.map(lang => `    <link rel="alternate" hreflang="${lang}" href="${escapeHtml(absolute(`/${lang}/`))}">`),
       `    <link rel="alternate" hreflang="x-default" href="${escapeHtml(absolute('/'))}">`,
       ...shareImageTags('en')

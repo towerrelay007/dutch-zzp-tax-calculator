@@ -1,5 +1,6 @@
 {
   "baseUrl": "https://zzphelder.nl",
+  "brandName": "ZZP Helder",
   "siteName": {
     "en": "Dutch ZZP Tax Calculator",
     "nl": "ZZP Belastingcalculator"

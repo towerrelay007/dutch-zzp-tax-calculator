@@ -174,11 +174,28 @@ test('SEO tags on every indexable page', async () => {
   assert.equal(indexable, 10);
 });
 
+test('brand name ZZP Helder is in WebSite structured data and og:site_name', async () => {
+  const { outDir } = await fixtureSite();
+  const jsonLdOf = file => [...read(outDir, file).matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
+    .map(([, json]) => JSON.parse(json));
+  const webSites = file => jsonLdOf(file).filter(obj => obj['@type'] === 'WebSite');
+  const home = webSites('index.html');
+  assert.equal(home.length, 1);
+  assert.equal(home[0].name, 'ZZP Helder');
+  assert.equal(home[0].url, `${BASE_URL}/`);
+  for (const file of ['en/index.html', 'nl/index.html']) {
+    const [site] = webSites(file);
+    assert.equal(site.name, 'ZZP Helder', file);
+    assert.ok(site.alternateName.includes('zzphelder.nl'), file);
+  }
+  assert.match(read(outDir, 'en/guides/sample-guide/index.html'), /<meta property="og:site_name" content="ZZP Helder">/);
+});
+
 test('JSON-LD types per page kind', async () => {
   const { outDir } = await fixtureSite();
   const types = file => [...read(outDir, file).matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
     .map(([, json]) => JSON.parse(json)['@type']);
-  assert.deepEqual(types('en/index.html'), ['WebApplication']);
+  assert.deepEqual(types('en/index.html'), ['WebSite', 'WebApplication']);
   assert.deepEqual(types('en/guides/sample-guide/index.html'), ['Article', 'BreadcrumbList', 'FAQPage']);
   assert.deepEqual(types('nl/gidsen/voorbeeld-gids/index.html'), ['Article', 'BreadcrumbList']);
   assert.deepEqual(types('en/guides/index.html'), ['CollectionPage', 'BreadcrumbList']);
@@ -445,7 +462,7 @@ test('contact email omitted when empty, shown when set', async () => {
 });
 
 test('no operator name', async () => {
-  const allowed = ['baseUrl', 'siteName', 'contactEmail', 'nav', 'officialDomains', 'calculator'];
+  const allowed = ['baseUrl', 'brandName', 'siteName', 'contactEmail', 'nav', 'officialDomains', 'calculator'];
   for (const key of Object.keys(SITE)) assert.ok(allowed.includes(key), `site.json key ${key} is not allowed`);
   const layout = read(ROOT, 'templates/layout.html');
   assert.ok(!/author|owner|operator/i.test(layout), 'layout has no name field');
