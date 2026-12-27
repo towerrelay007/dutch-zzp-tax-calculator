@@ -787,10 +787,10 @@ export async function build({ root = process.cwd(), contentDir = 'content', outD
       `    <meta name="twitter:title" content="${escapeHtml(title)}">`,
       `    <meta name="twitter:description" content="${escapeHtml(description)}">`
     ];
-    const calcUrl = absolute(pageFor('calculator', page.lang).path);
+    const homeUrl = absolute('/');
     if (page.kind === 'calculator') {
       lines.push(jsonLd({
-        '@type': 'WebSite', name: brandName(page.lang), alternateName: ['zzphelder.nl', site.siteName?.[page.lang]], url, inLanguage: page.lang
+        '@type': 'WebSite', name: brandName(page.lang), alternateName: ['zzphelder.nl', site.siteName?.[page.lang]], url: homeUrl, inLanguage: page.lang
       }));
       lines.push(jsonLd({
         '@type': 'WebApplication', name: site.siteName?.[page.lang], url, description, inLanguage: page.lang,
@@ -800,7 +800,7 @@ export async function build({ root = process.cwd(), contentDir = 'content', outD
     } else if (page.kind === 'guide') {
       lines.push(jsonLd({
         '@type': 'Article', headline: page.meta.h1, description, inLanguage: page.lang, url, mainEntityOfPage: url,
-        dateModified: page.meta.lastChecked, isPartOf: { '@type': 'WebSite', name: brandName(page.lang), url: calcUrl }
+        dateModified: page.meta.lastChecked, isPartOf: { '@type': 'WebSite', name: brandName(page.lang), url: homeUrl }
       }));
       lines.push(breadcrumbLd(page, page.meta.h1));
     } else if (page.kind === 'index') {

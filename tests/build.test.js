@@ -183,10 +183,15 @@ test('brand name ZZP Helder is in WebSite structured data and og:site_name', asy
   assert.equal(home.length, 1);
   assert.equal(home[0].name, 'ZZP Helder');
   assert.equal(home[0].url, `${BASE_URL}/`);
-  for (const file of ['en/index.html', 'nl/index.html']) {
+  for (const lang of ['en', 'nl']) {
+    const file = `${lang}/index.html`;
     const [site] = webSites(file);
     assert.equal(site.name, 'ZZP Helder', file);
+    assert.equal(site.url, `${BASE_URL}/`, `${file}: WebSite url is the domain home page`);
+    assert.equal(site.inLanguage, lang, file);
     assert.ok(site.alternateName.includes('zzphelder.nl'), file);
+    assert.ok(site.alternateName.includes(SITE.siteName[lang]), `${file}: localized siteName in alternateName`);
+    assert.match(read(outDir, file), /<meta property="og:site_name" content="ZZP Helder">/, file);
   }
   assert.match(read(outDir, 'en/guides/sample-guide/index.html'), /<meta property="og:site_name" content="ZZP Helder">/);
 });
@@ -196,6 +201,7 @@ test('JSON-LD types per page kind', async () => {
   const types = file => [...read(outDir, file).matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)]
     .map(([, json]) => JSON.parse(json)['@type']);
   assert.deepEqual(types('en/index.html'), ['WebSite', 'WebApplication']);
+  assert.deepEqual(types('nl/index.html'), ['WebSite', 'WebApplication']);
   assert.deepEqual(types('en/guides/sample-guide/index.html'), ['Article', 'BreadcrumbList', 'FAQPage']);
   assert.deepEqual(types('nl/gidsen/voorbeeld-gids/index.html'), ['Article', 'BreadcrumbList']);
   assert.deepEqual(types('en/guides/index.html'), ['CollectionPage', 'BreadcrumbList']);
