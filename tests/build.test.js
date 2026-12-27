@@ -579,26 +579,41 @@ test('sponsored only for affiliate urls', async () => {
   for (const file of BANK_PAGES) {
     const links = partnerLinks(read(outDir, file));
     const alpha = links.filter(l => l.id === 'alpha');
-    const beta = links.filter(l => l.id === 'beta');
     assert.equal(alpha.length, 2, `${file}: alpha card and table row`);
-    assert.equal(beta.length, 2, `${file}: beta card and table row`);
     for (const l of alpha) assert.deepEqual(l, { id: 'alpha', href: partner('alpha').url, rel: 'sponsored noopener', target: '_blank' });
-    for (const l of beta) assert.deepEqual(l, { id: 'beta', href: partner('beta').fallbackUrl, rel: 'noopener', target: '_blank' });
-    // disclosureType "none" behaves like an empty url
-    const delta = links.filter(x => x.id === 'delta');
-    assert.equal(delta.length, 1);
-    assert.equal(delta[0].href, partner('delta').fallbackUrl);
-    assert.equal(delta[0].rel, 'noopener');
+    // unpaid partners (empty url, or disclosureType "none") get no link at all
+    for (const id of ['beta', 'delta']) assert.deepEqual(links.filter(l => l.id === id), [], `${file}: ${id}`);
+    assert.ok(links.every(l => l.rel === 'sponsored noopener'), `${file}: every partner link is sponsored`);
   }
 });
 
-test('sponsored links carry a visible label, fallback links do not', async () => {
+test('unpaid partners get no link in cards or table; paid partners keep their sponsored link', async () => {
+  const { outDir } = await fixtureSite();
+  for (const file of BANK_PAGES) {
+    const html = read(outDir, file);
+    const hrefs = [...html.matchAll(/href="([^"]*)"/g)].map(m => decode(m[1]));
+    for (const id of ['beta', 'delta']) {
+      const p = partner(id);
+      assert.ok(!new RegExp(`<a\\b[^>]*data-partner="${id}"`).test(html), `${file}: no link for ${id}`);
+      assert.ok(!hrefs.includes(p.fallbackUrl), `${file}: no href to ${id} fallbackUrl`);
+      assert.ok(html.includes(`data-partner-row="${id}"`), `${file}: ${id} row stays`);
+      assert.ok(!/<a\b/.test(rowOf(html, id)), `${file}: ${id} row has no anchor`);
+      assert.ok(rowOf(html, id).includes(`<th scope="row">${p.name}</th>`), `${file}: ${id} row shows the plain name`);
+    }
+    const beta = cardOf(html, 'beta');
+    assert.ok(!/<a\b/.test(beta) && !beta.includes('target="_blank"'), `${file}: beta card has no link`);
+    assert.ok(beta.includes('Beta Bank') && beta.includes('<ul>') && /best for|beste voor/i.test(beta), `${file}: beta card keeps its content`);
+    for (const l of partnerLinks(html).filter(x => x.id === 'alpha')) assert.equal(l.rel, 'sponsored noopener');
+    assert.ok(/data-partner-card="alpha"[\s\S]*?<a data-partner="alpha"[^>]*rel="sponsored noopener"/.test(html), `${file}: alpha card link`);
+  }
+});
+
+test('sponsored links carry a visible label', async () => {
   const { outDir } = await fixtureSite();
   const html = read(outDir, 'en/sample-banks/index.html');
   const after = id => [...html.matchAll(new RegExp(`<a\\b[^>]*data-partner="${id}"[^>]*>[^<]*</a>( <span class="partner-label[^"]*">[^<]*</span>)?`, 'g'))];
   assert.ok(after('alpha').length === 2 && after('alpha').every(m => /affiliate link/.test(m[1] || '')), 'alpha labelled');
-  assert.ok(after('beta').length === 2 && after('beta').every(m => !m[1]), 'beta not labelled');
-  assert.ok(after('delta').every(m => !m[1]), 'delta not labelled');
+  assert.equal(after('beta').length + after('delta').length, 0, 'unpaid partners have no link to label');
 });
 
 test('changing url changes every link', async () => {
@@ -648,7 +663,7 @@ test('disclosure names paid brands only', async () => {
   const none = await buildBankPage('<!-- partners:cards ids="beta,delta,gamma" -->');
   assert.deepEqual(disclosures(none.en), []);
   assert.deepEqual(disclosures(none.nl), []);
-  assert.equal(partnerLinks(none.en).length, 2);
+  assert.deepEqual(partnerLinks(none.en), []);
 
   // A referral partner is not called commission only.
   const referral = fixturePartners().map(p => p.id === 'alpha' ? { ...p, disclosureType: 'referral' } : p);
@@ -822,8 +837,8 @@ test('a copy of the real file: empty urls give no sponsored link, a pasted url g
   const body = `<!-- partners:cards ids="${empty.map(p => p.id).join(',')}" -->\n<!-- partners:table -->`;
   const before = await buildBankPage(body, partnersFileWith(empty));
   for (const [lang, html] of Object.entries(before)) {
-    assert.equal(partnerLinks(html).length, 2 * empty.length, lang);
-    assert.ok(partnerLinks(html).every(l => l.rel === 'noopener'), lang);
+    assert.deepEqual(partnerLinks(html), [], lang);
+    assert.equal([...html.matchAll(/data-partner-card="/g)].length, empty.length, lang);
     assert.ok(!/sponsored/.test(html), lang);
     assert.deepEqual(disclosures(html), []);
     for (const p of empty.filter(x => x.rankingNote)) assert.ok(decode(html).includes(p.rankingNote[lang]), `${p.id} rankingNote ${lang}`);

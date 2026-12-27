@@ -72,8 +72,8 @@ Every page with cards or a table shows these criteria, with the reference use, b
 
 ### Fields
 - `url`: your approved affiliate or referral link. Empty until a program approves you.
-- `fallbackUrl`: the provider's public business page, used while `url` is empty.
-- `disclosureType`: `affiliate`, `referral` or `none` (`none` always uses `fallbackUrl`).
+- `fallbackUrl`: the provider's public business page. It is not linked from cards or the table (unpaid partners get no link); the build only uses it to reject hand-typed links to the partner.
+- `disclosureType`: `affiliate`, `referral` or `none` (`none` behaves like an empty `url`: no link).
 - `active`: `false` hides the partner everywhere.
 - `verified`: `true` only if you read the data on the provider's own page. With `false`, the card and the table row show "Prices not confirmed — check the bank's website" instead of the check date.
 - `priority`: the position in the ranking; lowest first, each number once.

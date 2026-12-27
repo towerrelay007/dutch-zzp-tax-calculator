@@ -32,7 +32,8 @@
  *                                             sentence that there are none (for the disclosure page)
  *   Any other comment that starts with "partner" fails the build. Both blocks sort by priority and
  *   leave out inactive partners. A link is paid (rel="sponsored") only when url is set and
- *   disclosureType is not "none"; otherwise it goes to fallbackUrl. Before its first partner block
+ *   disclosureType is not "none". An unpaid partner stays in the cards and the table but gets no
+ *   link at all (fallbackUrl is only used to spot hand-typed links). Before its first partner block
  *   a page gets one disclosure line (only with paid links) and one note with the ranking criteria,
  *   including the rankingNote of the partners shown. A partner with verified: false shows
  *   "prices not confirmed" instead of its check date.
@@ -386,14 +387,11 @@ function readPartners(file, label, errors) {
 /** The one place that decides whether a partner link is paid. */
 const isPaid = p => p.url !== '' && p.disclosureType !== 'none';
 
+/** A sponsored link for a paid partner; the plain escaped text for an unpaid one (no link). */
 function partnerLink(p, text, lang) {
-  const paid = isPaid(p);
-  const href = paid ? p.url : p.fallbackUrl;
-  const rel = paid ? 'sponsored noopener' : 'noopener';
-  const label = paid
-    ? ` <span class="partner-label text-xs text-slate-500">(${p.disclosureType === 'referral' ? UI[lang].referralLabel : UI[lang].affiliateLabel})</span>`
-    : '';
-  return `<a data-partner="${p.id}" href="${escapeHtml(href)}" rel="${rel}" target="_blank">${escapeText(text)}</a>${label}`;
+  if (!isPaid(p)) return escapeText(text);
+  const label = ` <span class="partner-label text-xs text-slate-500">(${p.disclosureType === 'referral' ? UI[lang].referralLabel : UI[lang].affiliateLabel})</span>`;
+  return `<a data-partner="${p.id}" href="${escapeHtml(p.url)}" rel="sponsored noopener" target="_blank">${escapeText(text)}</a>${label}`;
 }
 
 const unverifiedNote = lang => `<span class="partner-unverified">${escapeText(UI[lang].unverified)}</span>`;
@@ -411,7 +409,7 @@ function partnerCards(partners, lang) {
       ...p.features[lang].map(f => `            <li>${escapeText(f)}</li>`),
       '        </ul>',
       `        <p><strong>${ui.bestFor}:</strong> ${escapeText(p.bestFor[lang])}</p>`,
-      `        <p>${partnerLink(p, `${ui.visit} ${p.name}`, lang)}</p>`,
+      ...(isPaid(p) ? [`        <p>${partnerLink(p, `${ui.visit} ${p.name}`, lang)}</p>`] : []),
       `        <p class="text-xs text-slate-500" style="margin-bottom:0">${p.verified ? `${ui.checked} <time datetime="${p.checkedAt}">${formatDate(p.checkedAt, lang)}</time>` : unverifiedNote(lang)}</p>`,
       '    </div>'
     ].join('\n')),
